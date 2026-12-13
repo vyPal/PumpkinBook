@@ -50,7 +50,7 @@ Reads or changes the player's `GameMode` (`Survival`, `Creative`, `Adventure`, `
 ```rust
 use pumpkin_plugin_api::common::GameMode;
 
-if !player.set_gamemode(GameMode::Spectator) {
+if !player.set_gamemode(GameMode::Spectator).await {
   tracing::warn!("Couldn't switch that player to spectator.");
 }
 ```
@@ -122,6 +122,20 @@ Sends the player to a different server entirely (a Minecraft server transfer, no
 
 Bans the player (`BanPlayerOptions`) or their IP (`BanIpOptions`). Both option structs let you set a reason, a source string (who/what issued the ban, defaults to `"Plugin"`), an expiry (`expires_at_utc` as an RFC-3339 string, or `duration_seconds` from now), whether to immediately kick the player if they're online, and whether to log the ban to console. See [Ops, bans & whitelist](../server/ops-bans-and-whitelist.md) for the server-wide ban list API these feed into.
 
+### `.perform_command(command)` { data-since=0.2 }
+
+Run a command as the player. The host strips an optional leading slash. Await the boolean result and avoid dispatching the same command recursively.
+
+```rust
+if !player.perform_command("help".into()).await {
+  tracing::debug!("Could not run help for {}", player.get_name());
+}
+```
+
+### `.is_sneaking()` / `.is_sprinting()` { data-since=0.2 }
+
+Read the current movement flags directly. Use `set_sneaking(bool)` and `set_sprinting(bool)` to change them.
+
 ## Putting it together
 
 A `/spectate` style command that drops the sender into spectator mode, hides them from the tab list, and gives them a colored display name while they're in that state:
@@ -129,13 +143,13 @@ A `/spectate` style command that drops the sender into spectator mode, hides the
 ```rust
 use pumpkin_plugin_api::{command::CommandSender, common::GameMode, text::TextComponent};
 
-fn spectate(sender: &CommandSender) {
+async fn spectate(sender: &CommandSender) {
   let Some(player) = sender.as_player() else {
     sender.send_message(TextComponent::text("Players only."));
     return;
   };
 
-  if !player.set_gamemode(GameMode::Spectator) {
+  if !player.set_gamemode(GameMode::Spectator).await {
     sender.send_message(TextComponent::text("Couldn't switch to spectator mode."));
     return;
   }

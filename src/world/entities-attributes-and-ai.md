@@ -112,17 +112,35 @@ Adds one of the built-in mob AI behaviors, a `BuiltinAiGoal` (`Swim`, `WanderAro
 ```rust
 use pumpkin_plugin_api::world::BuiltinAiGoal;
 
-zombie.add_ai_goal(0, BuiltinAiGoal::ZombieAttack(1.0));
-zombie.add_ai_goal(1, BuiltinAiGoal::WanderAround(0.8));
-zombie.add_ai_goal(2, BuiltinAiGoal::LookAtPlayer(8.0));
+mob.add_ai_goal(0, BuiltinAiGoal::ZombieAttack(1.0));
+mob.add_ai_goal(1, BuiltinAiGoal::WanderAround(0.8));
+mob.add_ai_goal(2, BuiltinAiGoal::LookAtPlayer(8.0));
 ```
 
-### `.add_custom_ai_goal(priority, goal_id)` / `pumpkin_plugin_api::ai::AiGoal` { data-since=0.1 data-status=unimplemented }
+### `.add_custom_ai_goal(priority, goal_id)` / `pumpkin_plugin_api::ai::AiGoal` { data-since=0.1 }
 
 The `AiGoal` trait lets you implement fully custom mob behavior (`can_start`, `should_continue`, `start`, `tick`, `stop`, each given the `Server` and the `Entity` running the goal), and `add_custom_ai_goal` attaches one to a `Mob` by a `u32` id the host looks up on each tick. The trait's methods take `&self` (before 2026-09-04 they took `&mut self`), so a goal that keeps state needs interior mutability, same as the rest of your plugin, see [Plugin state, handles and reentrancy](../plugin-101/plugin-logic.md#plugin-state-handles-and-reentrancy).
 
-> [!WARNING]
-> As of this version, there's still no public function to register an `AiGoal` implementation and obtain the `goal_id` that `add_custom_ai_goal` expects. The registration machinery (`AI_GOAL_HANDLERS`, `LazyAiGoalHandlers::register`) exists internally and the host-side dispatch (`handle_ai_goal_can_start`/`should_continue`/`start`/`tick`/`stop`) is fully wired up, but unlike the task scheduler's equivalent private registry (which is reachable through public `schedule_delayed_task`/`schedule_repeating_task` functions), nothing in `pumpkin-plugin-api` currently exposes an equivalent entry point for AI goals. Until one is added, only the built-in goals via `add_ai_goal` are usable. This is unchanged from earlier versions of this crate.
+### `ai::register_ai_goal(goal)` { data-since=0.2 }
+
+Register your goal once and pass the returned ID to the mob. The callbacks are async. This example logs the first tick of each run.
+
+```rust
+use pumpkin_plugin_api::ai::{AiGoal, register_ai_goal};
+
+struct Observe;
+impl AiGoal for Observe {
+  async fn can_start(&self, _server: Server, _entity: Entity) -> bool { true }
+  async fn start(&self, _server: Server, _entity: Entity) {
+    tracing::debug!("Goal started");
+  }
+}
+
+fn attach(mob: &Mob) {
+  let id = register_ai_goal(Observe);
+  mob.add_custom_ai_goal(3, id);
+}
+```
 
 ### `.clear_ai_goals()` / `.set_ai_disabled(disabled)` / `.is_ai_disabled()` { data-since=0.1 }
 
@@ -134,13 +152,13 @@ Ticks of exposure to powdered snow (0-140), controlling the mob's frostbite/free
 
 ## Putting it together
 
-Spawning a zombie with a simple built-in behavior set, since custom AI goals aren't reachable yet:
+Spawning a zombie with a simple built-in behavior set:
 
 ```rust
 use pumpkin_plugin_api::{world::{BuiltinAiGoal, World}, EntityType};
 
-fn spawn_guard(world: &World, pos: (f64, f64, f64)) {
-  let zombie = world.spawn_entity(EntityType::Zombie, pos);
+async fn spawn_guard(world: &World, pos: (f64, f64, f64)) {
+  let zombie = world.spawn_entity(EntityType::Zombie, pos).await;
   let Some(mob) = zombie.as_mob() else { return; };
 
   mob.add_ai_goal(0, BuiltinAiGoal::ZombieAttack(1.0));

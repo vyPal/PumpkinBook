@@ -9,10 +9,10 @@ The system behind that string is more interesting, and it has a couple of behavi
 
 ## Attaching a permission to a command
 
-### `context.register_command(command, permission)` { data-since=0.1 }
+### `context.register_command(command, permission)` { data-since=0.1 data-changed=0.2 }
 
 ```rust
-context.register_command(command, "MyPlugin:warp");
+context.register_command(command, "MyPlugin:warp".into()).await;
 ```
 
 The string is a permission node. Two things happen to it:
@@ -135,14 +135,14 @@ Since a command carries only one node, finer-grained gating is something you do 
 On the sender:
 
 ```rust
-if sender.has_permission(&server, "MyPlugin:warp.others") {
+if sender.has_permission("MyPlugin:warp.others".into()).await {
   // ...
 }
 ```
 
-On a `Player` directly, which doesn't need the server handle:
+On a `Player` directly, the same async check is available alongside a synchronous lookup of explicit settings.
 
-- `has_permission(node)` runs the full resolution above.
+- `has_permission(node).await` runs the full resolution above.
 - `has_permission_set(node)` returns `Option<bool>`, telling you whether the node is *explicitly* set on that player and to what, rather than what the check resolves to.
 - `set_permission(node, value)` grants or denies a node.
 - `unset_permission(node)` removes an explicit setting, falling back to the default.
@@ -193,11 +193,11 @@ const OTHERS_NODE: &str = "WarpPlugin:warp.others";
 struct WarpCommand;
 
 impl CommandHandler for WarpCommand {
-  fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, sender: CommandSender, _server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
     // The command's own node got us this far. Warping someone else needs more,
     // and a per-branch check is the only way to express that
     if let Arg::Players(targets) = args.get_value(TARGET) {
-      if !sender.has_permission(&server, OTHERS_NODE) {
+      if !sender.has_permission(OTHERS_NODE.into()).await {
         let text = TextComponent::text("You can only warp yourself.")
           .color_named(NamedColor::Red);
         sender.send_message(text);
@@ -237,7 +237,7 @@ impl Plugin for WarpPlugin {
     }
   }
 
-  fn on_load(&self, context: Context) -> Result<()> {
+  async fn on_load(&self, context: Context) -> Result<()> {
     // Everyone can warp themselves
     context.register_permission(&Permission {
       node: USE_NODE.into(),
@@ -258,7 +258,7 @@ impl Plugin for WarpPlugin {
       .then(CommandNode::argument(TARGET, &ArgumentType::Players).execute(WarpCommand))
       .execute(WarpCommand);
 
-    context.register_command(warp, USE_NODE);
+    context.register_command(warp, USE_NODE.into()).await;
 
     Ok(())
   }

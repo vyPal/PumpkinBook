@@ -8,12 +8,10 @@ For a list of supported languages and basic instructions on how to get started w
 
 ## Source commits this book is verified against
 
-Since the plugin API is under active development, every claim in this book is checked directly against the source rather than assumed, see the [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) repository. The plugin WIT lives in its `crates/pumpkin-plugin-wit` folder and is mirrored to its own [pumpkin-plugin-wit](https://github.com/Pumpkin-MC/pumpkin-plugin-wit) repository on every push. This book was last brought up to date against:
+This book targets **[plugin API v0.2](./api-versions.md)** and WASI 0.3. The server no longer loads v0.1 plugins. The [changelog](./changelog.md) tracks changes since the previous Pumpkin checkpoint, `6361843f5`.
 
-- `Pumpkin` (main repo): [`6361843f5`](https://github.com/Pumpkin-MC/Pumpkin/commit/6361843f5d9029b0cf7ecd6b1f2e86ace1256934) (2026-11-05)
-- `pumpkin-plugin-wit` (mirror): [`51dbdc7`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/51dbdc7574ee1e362975e852f54b6e8a2f779a5a) (2026-11-02)
-
-The previous checkpoint, for reference, was `Pumpkin` [`8adc29feb`](https://github.com/Pumpkin-MC/Pumpkin/commit/8adc29feb5e30a29934ef1deb8030d5d822c9b7e) (2026-10-04) / `pumpkin-plugin-wit` [`de0cfdb`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/de0cfdb) (2026-10-04). If you're reading this well after the date above, treat anything not covered here as unverified, and check the source directly, `git diff` between the pinned commit and current `master` is the fastest way to see what moved. What changed in the WIT between checkpoints is summarized in the [API changelog](./changelog.md), and which of the two plugin API versions to build against is explained on [Plugin API versions](./api-versions.md).
+- [Pumpkin `e7bece1de`](https://github.com/Pumpkin-MC/Pumpkin/commit/e7bece1de96a20ee336093ca5b7da70afd957140) (2026-12-13), including the [Rust SDK](https://github.com/Pumpkin-MC/Pumpkin/tree/e7bece1de96a20ee336093ca5b7da70afd957140/crates/pumpkin-plugin-api) and [Wasm host](https://github.com/Pumpkin-MC/Pumpkin/tree/e7bece1de96a20ee336093ca5b7da70afd957140/crates/pumpkin-wasm-host)
+- [WIT mirror `6b557513c`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/tree/6b557513c0804135620e49335b9a092f40a90c58/v0.2), checked on 2026-12-13. The source contract lives in `crates/pumpkin-plugin-wit/v0.2` in Pumpkin.
 
 ## Contributing
 

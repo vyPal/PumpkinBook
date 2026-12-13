@@ -18,7 +18,7 @@ mistake in the book.
 Usage:
     python3 tools/check-samples/check_samples.py --pumpkin ~/Documents/GitHub/Pumpkin
 
-Needs the `wasm32-wasip2` rust target (`rustup target add wasm32-wasip2`) and network access
+Needs the `wasm32-wasip3` rust target (`rustup target add wasm32-wasip3`) and network access
 for crates.io on the first run. Everything is written to a scratch directory
 (`$TMPDIR/pumpkinbook-check-samples` by default), never into the book or the Pumpkin checkout.
 """
@@ -32,7 +32,7 @@ import tempfile
 
 BOOK_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src")
 
-ITEM_START = re.compile(r"^\s*(pub\s+)?(fn|impl|struct|enum|trait|const|static|type|mod|use|register_plugin!|#\[|extern|unsafe)\b")
+ITEM_START = re.compile(r"^\s*(pub\s+)?(async fn|fn|impl|struct|enum|trait|const|static|type|mod|use|register_plugin!|#\[|extern|unsafe)\b")
 STATEMENT_START = re.compile(r"(let|if|for|match|while|[a-z_]+\.|[a-z_]+\()")
 USE_STMT = re.compile(r"^[ \t]*use [^;]*;[ \t]*\n?", re.M)
 NOISE = re.compile(
@@ -52,11 +52,11 @@ pub mod prelude {
     pub use pumpkin_plugin_api::commands::CommandHandler;
     pub use pumpkin_plugin_api::common::{NamedColor, RgbColor};
     pub use pumpkin_plugin_api::permission::{Permission, PermissionDefault, PermissionLevel};
-    pub use pumpkin_plugin_api::events::{EventPriority, EventData};
+    pub use pumpkin_plugin_api::events::{EventPriority, EventRef};
     pub use pumpkin_plugin_api::EventHandler;
     pub use pumpkin_plugin_api::scoreboard::{DisplaySlot, RenderType, Scoreboard};
     pub use pumpkin_plugin_api::server::Difficulty;
-    pub use pumpkin_plugin_api::{JavaPlayer, BedrockPlayer, EntityType, GameRule, GameRuleValue, Item, Inventory, PlayerInventory, TeamSettings};
+    pub use pumpkin_plugin_api::{JavaPlayer, BedrockPlayer, EntityType, GameRule, GameRuleValue, Inventory, PlayerInventory, TeamSettings};
     pub use pumpkin_plugin_api::world::{BuiltinAiGoal, SoundCategory};
     pub use pumpkin_plugin_api::gui::Gui;
     pub use pumpkin_plugin_api::recipe::RecipeManager;
@@ -79,8 +79,8 @@ PARAMS = (
 
 
 def balanced(code):
-    t = re.sub(r"//[^\n]*", "", code)
-    t = re.sub(r'"(\\.|[^"\\])*"', '""', t)
+    t = re.sub(r'"(\\.|[^"\\])*"', '""', code)
+    t = re.sub(r"//[^\n]*", "", t)
     t = re.sub(r"'(\\.|[^'\\])'", "''", t)
     return all(t.count(a) == t.count(b) for a, b in ("{}", "()", "[]"))
 
@@ -93,7 +93,8 @@ def extract_blocks(only):
             continue
         text = open(f).read()
         for m in re.finditer(r"```rust\n(.*?)```", text, re.S):
-            code = "\n".join(l[2:] if l.startswith("# ") else l for l in m.group(1).split("\n"))
+            lines = [line.removeprefix("> ").removeprefix("# ") if line != ">" else "" for line in m.group(1).splitlines()]
+            code = "\n".join(lines)
             blocks.append((rel, text[: m.start()].count("\n") + 2, code))
     return blocks
 
@@ -102,7 +103,7 @@ def write_cargo(workdir, pumpkin, members=None, name="bookcheck", lib=False):
     dep = f'pumpkin-plugin-api = {{ path = "{pumpkin}/crates/pumpkin-plugin-api" }}\ntracing = "0.1"\n'
     os.makedirs(os.path.join(workdir, ".cargo"), exist_ok=True)
     with open(os.path.join(workdir, ".cargo", "config.toml"), "w") as fh:
-        fh.write('[build]\ntarget = "wasm32-wasip2"\n')
+        fh.write('[build]\ntarget = "wasm32-wasip3"\n')
     if members is None:
         with open(os.path.join(workdir, "Cargo.toml"), "w") as fh:
             fh.write(f'[package]\nname = "{name}"\nversion = "0.1.0"\nedition = "2024"\n[dependencies]\n{dep}[workspace]\n')
@@ -129,9 +130,14 @@ def generate_fragments(blocks, skip):
         if item_level:
             out.append(f"mod b{n} {{\n#[allow(unused_imports)] use super::prelude::*;\n{code}\n}}\n")
         else:
+            tail = "Ok::<_, String>(())"
+            if "return Ok(1)" in rest:
+                tail = "Ok::<_, CommandError>(1)"
+            elif "return;" in rest:
+                tail = "()"
             out.append(
                 f"mod b{n} {{\n#[allow(unused_imports)] use super::prelude::*;\n{uses}\n"
-                f"pub fn __f({PARAMS}) {{\n let _r = (|| -> Result<(), String> {{\n{rest}\n ; Ok(()) }})();\n}}\n}}\n"
+                f"pub async fn __f({PARAMS}) {{\n let _r = async {{\n{rest}\n ; {tail} }}.await;\n}}\n}}\n"
             )
     return "".join(out), skipped
 
@@ -158,6 +164,8 @@ def check_fragments(workdir, pumpkin, only):
         with open(os.path.join(workdir, "src", "lib.rs"), "w") as fh:
             fh.write(code)
         res = cargo_check(workdir)
+        if res.returncode and "src/lib.rs:" not in res.stderr:
+            sys.exit(res.stderr)
         src = code.split("\n")
         syntax = []
         for l in res.stderr.split("\n"):
@@ -198,6 +206,8 @@ def check_full_plugins(workdir, pumpkin, only):
         return 0, ""
     write_cargo(workdir, pumpkin, members=members)
     res = subprocess.run(["cargo", "check", "--message-format=short"], cwd=workdir, capture_output=True, text=True)
+    if res.returncode and not any(": error" in line for line in res.stderr.splitlines()):
+        sys.exit(res.stderr)
     errors = [l for l in res.stderr.split("\n") if ": error" in l or l.startswith("error")]
     where = {m: open(os.path.join(workdir, m, "WHERE")).read().strip() for m in members}
     pretty = "\n".join(re.sub(r"^(plugin\d+)/", lambda m: f"{where[m.group(1)]} ({m.group(1)})/", l) for l in errors)

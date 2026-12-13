@@ -166,7 +166,9 @@ the executor sitting on `<value>` can read `players`, `node` and `value`, even t
 
 ## What about requirements?
 
-The underlying command system supports *requirements*, predicates attached to a node that decide whether that whole branch is visible and usable. The WIT interface even exposes a `require` hook on command nodes.
+The underlying command system supports *requirements*, predicates attached to a node that decide whether that whole branch is visible and usable. The WIT declares a hook for these predicates.
+
+### `CommandNode::require_with_handler_id(handler_id)` { data-since=0.1 data-status=unimplemented }
 
 > [!WARNING]
 > Don't use it. The host's implementation of `require_with_handler_id` returns an error, and an error coming back from a host call **traps your plugin instance** rather than failing gracefully. It can't work as things stand: there's no export in the plugin world for the server to call back into your plugin to evaluate a predicate, and the server-side predicate is synchronous while calling into WASM isn't. The Rust API deliberately offers no wrapper for it, so you'd have to reach for the raw bindings to hit this at all.
@@ -175,12 +177,12 @@ Gate access with the permission you pass to `register_command` instead. See [Com
 
 ## Registering the finished tree
 
-### `context.register_command(command, permission)` { data-since=0.1 }
+### `context.register_command(command, permission)` { data-since=0.1 data-changed=0.2 }
 
 Same call as in the 101 chapter, and it consumes the `Command` the same way `then()` consumes a node:
 
 ```rust
-context.register_command(command, "MyPlugin:use");
+context.register_command(command, "MyPlugin:use".into()).await;
 ```
 
 Registering also pushes a fresh command graph to every player currently online, so the new command shows up in their tab completion right away without a reconnect.
@@ -204,7 +206,7 @@ const PLAYERS_ARG: &str = "players";
 struct HealCommand;
 
 impl CommandHandler for HealCommand {
-  fn handle(&self, sender: CommandSender, _server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, sender: CommandSender, _server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
     // `/heal <players>` took this branch, so the argument is there
     if let Arg::Players(targets) = args.get_value(PLAYERS_ARG) {
       for target in targets {
@@ -227,7 +229,7 @@ impl CommandHandler for HealCommand {
 struct HealAllCommand;
 
 impl CommandHandler for HealAllCommand {
-  fn handle(&self, _sender: CommandSender, server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, _sender: CommandSender, server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
     for player in server.get_all_players() {
       player.set_health(20.0);
     }
@@ -251,7 +253,7 @@ impl Plugin for HealPlugin {
     }
   }
 
-  fn on_load(&self, context: Context) -> Result<()> {
+  async fn on_load(&self, context: Context) -> Result<()> {
     context.register_permission(&Permission {
       node: "HealPlugin:heal".into(),
       description: "Allows running /heal".into(),
@@ -267,7 +269,7 @@ impl Plugin for HealPlugin {
       // /heal, on its own
       .execute(HealCommand);
 
-    context.register_command(heal, "HealPlugin:heal");
+    context.register_command(heal, "HealPlugin:heal".into()).await;
 
     Ok(())
   }

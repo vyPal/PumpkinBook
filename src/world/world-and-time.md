@@ -107,7 +107,7 @@ world.play_sound(Sound::EntityPlayerLevelup, SoundCategory::Players, (0.0, 64.0,
 
 ### `.play_custom_sound(sound_name, category, pos, volume, pitch)` { data-since=0.1 }
 
-The workaround: takes a plain resource-pack sound identifier string instead of the unexported `Sound` enum, so unlike `play_sound` above, this one is fully callable today. See the same contrast on the per-player version in [Inventory & environment](../players/player-inventory-and-environment.md#audio--particles).
+Pass a namespaced sound identifier here for sounds from a resource pack. For built-in sounds you can also use `play_sound` with `pumpkin_plugin_api::host::sounds::Sound`.
 
 ### `.spawn_particle(particle, pos, offset, max_speed, count)` { data-since=0.1 }
 
@@ -150,13 +150,13 @@ Richer versions of the raycast above. `ray_trace_block` returns the fuller `Opti
 
 ### `.get_block_entity(pos)` / `.get_block_entity_nbt(pos)` / `.set_block_entity_nbt(pos, nbt_data)` { data-since=0.1 }
 
-Reads the typed block entity at a position, or works with its raw NBT directly. `set_block_entity_nbt` expects the NBT to contain a valid `id` field (e.g. `"minecraft:chest"`) and returns an error if it doesn't. See [Block entities](./block-entities.md) for the typed accessors.
+Read the typed [block entity](./block-entities.md) or work with its raw NBT. For writes, load the chunk first. The host overrides the coordinates with `pos` and checks that the NBT `id` matches any existing block entity there. It returns an error for an unloaded chunk or a mismatched type. Malformed bytes can trap the host call before that check.
 
 ## Messaging
 
 ### `.broadcast_system_message(message, overlay)` { data-since=0.1 }
 
-Sends a `TextComponent` to every player currently in this world (not the whole server, use `server.broadcast()` for that). `overlay: true` shows it in the action bar instead of chat.
+Sends a `TextComponent` to every player currently in this world (not the whole server, use `server.broadcast_message(message, sender).await` for that). `overlay: true` shows it in the action bar instead of chat.
 
 ## Custom data & saving
 
@@ -181,10 +181,10 @@ A `/nightvision-zone` style toggle that freezes a world's time at midnight and t
 ```rust
 use pumpkin_plugin_api::{command::CommandSender, text::TextComponent, world::World};
 
-fn start_event(sender: &CommandSender, world: &World) {
+async fn start_event(sender: &CommandSender, world: &World) {
   world.set_time_of_day(18000); // midnight
-  world.set_raining(false);
-  world.set_thundering(false);
+  world.set_raining(false).await;
+  world.set_thundering(false).await;
 
   sender.send_message(TextComponent::text("Event conditions set: midnight, clear skies."));
 }

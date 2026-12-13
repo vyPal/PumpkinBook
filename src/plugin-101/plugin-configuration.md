@@ -5,7 +5,7 @@ Most of this book is about what your plugin can do once it's running. This chapt
 ## What happens at startup
 
 1. **The `plugins/` folder is scanned**, non-recursively, for `.wasm` files. Sub-folders are ignored, and so is any file whose name ends in `.deactivated`, which makes renaming a plugin to `something.wasm.deactivated` the quickest way to switch it off.
-2. **Each file is compiled and inspected.** Compiled output is cached in `plugins/cache/`, keyed by a hash of the file and the server version, so only the first start after a change is slow. The server reads which [plugin API version](../api-versions.md) the plugin was built against, and rejects it if it's one it doesn't know.
+2. **Each file is compiled and inspected.** Compiled output is cached in `plugins/cache/`, keyed by a hash of the file and the server version, so only the first start after a change is slow. The server reads which [plugin API version](../api-versions.md) the plugin was built against. Only v0.2 components can load.
 3. **The per-plugin settings are applied.** A plugin disabled in the configuration, or an unsigned one when unsigned plugins aren't allowed, is skipped here.
 4. **Dependencies are sorted out.** Plugins are ordered so that everything listed in a plugin's `dependencies` comes first. See [Dependencies and load order](./plugin-logic.md#dependencies-and-load-order) for the one sharp edge here.
 5. **Permissions are checked** and, if needed, the server owner is asked. More on that below.
@@ -103,7 +103,10 @@ Two commands are built in:
 - `/plugins` lists the loaded plugins, with their version, authors and requested permissions on hover.
 - `/plugin list`, `/plugin load <name>`, `/plugin unload <name>` and `/plugin hotreload enable|disable` manage them. This command needs the `pumpkin:command.plugin` permission, and `/plugins` needs `pumpkin:command.plugins`.
 
-With `hot_reload = true` (or after `/plugin hotreload enable`) the server watches the `plugins/` folder. When a `.wasm` file is created or modified, a loaded plugin with that path is unloaded first, and the new file is then loaded like at startup. Unloading runs your `on_unload()` and removes the handlers, tasks and commands the plugin registered, see [Basic plugin logic](./plugin-logic.md#on_unloadcontext---result).
+With `hot_reload = true` (or after `/plugin hotreload enable`) the server watches the `plugins/` folder. When a `.wasm` file is created or modified, a loaded plugin with that path is unloaded first, and the new file is then loaded like at startup. Unloading calls [on_unload](./plugin-logic.md#on_unloadcontext---result) and cleans up handlers and tasks.
+
+> [!WARNING]
+> Plugins that register commands can remain resident because their command nodes stay in the tree. Restart the server to test a clean replacement.
 
 ## Putting it together
 

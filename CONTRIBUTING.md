@@ -58,17 +58,17 @@ Some rules that come from how mdBook renders headings:
 - GitHub shows the attribute block as literal text in the heading, the book shows the badge. That's expected.
 - The styling is `assets/api-tags.css`, registered as `additional-css` in `book.toml`.
 
-When a later API version changes an existing item: if only the behavior changed, keep one heading, add `data-changed=<version>` and describe both behaviors. If the signature changed, use two headings, the old one with `data-removed=<version>` and the new one with `data-since=<version>`. Anything bigger than a handful of items gets its own migration page. Either way, add an entry to the [API changelog](./src/changelog.md).
+Document only APIs available on supported hosts. Keep the original since tag on shared methods and use `data-changed=0.2` for updated behavior. For a replacement signature, use `data-since=0.2`. Regenerate the event tables with `python3 tools/event_reference.py /path/to/Pumpkin`. Add an entry to the [API changelog](./src/changelog.md).
 
 ## Checking the Rust examples
 
-`tools/check-samples/check_samples.py` extracts every Rust block from `src/` and type-checks it against a real checkout of the Pumpkin repository (it needs the `wasm32-wasip2` target and writes only to a scratch directory). Complete plugins are checked as they are. Fragments are wrapped in a function with a few common variables in scope (`player`, `world`, `server`, and so on), and errors that only say "cannot find value/type" are hidden, since examples often leave out their `use` lines. What it reports is almost always a real mistake: a wrong argument type, a method that doesn't exist, a value used after it moved.
+`tools/check-samples/check_samples.py` extracts every Rust block from `src/` and type-checks it against a real checkout of the Pumpkin repository (it needs the `wasm32-wasip3` target and writes only to a scratch directory). Complete plugins are checked as they are. Fragments are wrapped in a function with a few common variables in scope (`player`, `world`, `server`, and so on), and errors that only say "cannot find value/type" are hidden, since examples often leave out their `use` lines. What it reports is almost always a real mistake: a wrong argument type, a method that doesn't exist, a value used after it moved.
 
 A few reports are expected and can be ignored: examples that deliberately show only part of a plugin (a bare `impl Plugin` without `metadata`), and blocks that rely on a variable whose type the tool guessed differently than the prose does.
 
 ## Checking claims against the source
 
-The book describes behavior, not just signatures, and the WIT overstates what the server implements. Before documenting something, check the host implementation, `crates/pumpkin-wasm-host-v0_1/src` in the Pumpkin repository (the API is frozen, so that is the one that matters), and look for stubs and error returns. Where it's cheap, run a small plugin against a real server instead of trusting a reading of the code.
+The book describes behavior, not just signatures, and the WIT overstates what the server implements. Before documenting something, check the host implementation, `crates/pumpkin-wasm-host/src` in the Pumpkin repository alongside `crates/pumpkin-plugin-wit/v0.2`, and look for stubs and error returns. Where it's cheap, run a small plugin against a real server instead of trusting a reading of the code.
 
 ## Submitting changes
 

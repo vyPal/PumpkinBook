@@ -32,9 +32,9 @@ Both return `Result<(), String>`. `position` is an `EnablePosition` controlling 
 ```rust
 use pumpkin_plugin_api::{Server, datapack::EnablePosition};
 
-fn enable_custom_pack(server: &Server) -> Result<(), String> {
+async fn enable_custom_pack(server: &Server) -> Result<(), String> {
   let manager = server.get_datapack_manager();
-  manager.enable_pack("my_custom_pack", &EnablePosition::Last)?;
+  manager.enable_pack("my_custom_pack".into(), EnablePosition::Last).await?;
   Ok(())
 }
 ```
@@ -56,14 +56,14 @@ A `/datapacks` command listing enabled packs, and a `/reload-data` command for r
 ```rust
 use pumpkin_plugin_api::{command::CommandSender, text::TextComponent, Server};
 
-fn list_packs(sender: &CommandSender, server: &Server) {
+async fn list_packs(sender: &CommandSender, server: &Server) {
   let manager = server.get_datapack_manager();
   let names: Vec<String> = manager.list_enabled_packs().into_iter().map(|p| p.name).collect();
   sender.send_message(TextComponent::text(&format!("Enabled: {}", names.join(", "))));
 }
 
-fn reload_data(sender: &CommandSender, server: &Server) {
-  match server.get_datapack_manager().reload() {
+async fn reload_data(sender: &CommandSender, server: &Server) {
+  match server.get_datapack_manager().reload().await {
     Ok(()) => sender.send_message(TextComponent::text("Datapacks reloaded.")),
     Err(e) => sender.send_message(TextComponent::text(&format!("Reload failed: {e}"))),
   }

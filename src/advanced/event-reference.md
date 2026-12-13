@@ -1,20 +1,195 @@
 # Event reference
 
-Every event the plugin WIT declares, grouped the way the server's source groups them, with two facts that the WIT itself can't tell you:
+Use these Rust record names with [EventHandler](../plugin-101/event-handlers.md). A **cancellable** record has a `cancelled` field. Write it back from a blocking handler. The action must also check that field for cancellation to take effect.
 
-- **Cancellable** means the event's data record has a `cancelled` field. Setting it only has an effect in a [blocking handler](../plugin-101/event-handlers.md#blocking-vs-non-blocking), and only if the server checks it at that spot.
-- **Fired** means that, as of the commit this book was checked against (see the [introduction](../introduction.md#source-commits-this-book-is-verified-against)), some code path in the server creates the event. A bold **no** means a handler for it can be registered but will never run.
+**Fired** means the source scan found a constructor or struct literal for the corresponding server event at the [pinned revision](../introduction.md#source-commits-this-book-is-verified-against). This is a clue about coverage. Indirect construction can escape the scan, and a match alone cannot establish which game actions dispatch the event.
 
-Fired is worked out by searching the server for code that constructs each event, so it says nothing about *when* an event fires, or whether every action that should fire it does. Treat it as a floor: an event marked `yes` fires somewhere, an event marked `no` fires nowhere. It goes out of date as new firing sites land, so check the [API changelog](../changelog.md) and the source if an event you depend on is marked `no`.
+Of 285 events, 257 have a cancellation field and 237 have a construction site.
 
-All names are the Rust marker types from `pumpkin_plugin_api::events`. The WIT spells them in kebab case (`player-join-event`), and its data records carry a `-data` suffix.
+## Block events
 
-In numbers: 273 events, 217 fired somewhere, 56 never fired, 246 cancellable.
+| Event | Cancellable | Fired |
+|---|---|---|
+| `BellResonateEvent` | yes | yes |
+| `BellRingEvent` | yes | yes |
+| `BlockBreakEvent` | yes | yes |
+| `BlockBrushEvent` | yes | yes |
+| `BlockBurnEvent` | yes | yes |
+| `BlockCanBuildEvent` | yes | yes |
+| `BlockCookEvent` | yes | yes |
+| `BlockDamageAbortEvent` | no | yes |
+| `BlockDamageEvent` | yes | yes |
+| `BlockDestroyEvent` | yes | yes |
+| `BlockDispenseArmorEvent` | yes | **no** |
+| `BlockDispenseEvent` | yes | yes |
+| `BlockDispenseLootEvent` | yes | **no** |
+| `BlockDropItemEvent` | yes | yes |
+| `BlockExpEvent` | no | yes |
+| `BlockExplodeEvent` | yes | yes |
+| `BlockFadeEvent` | yes | **no** |
+| `BlockFertilizeEvent` | yes | yes |
+| `BlockFormEvent` | yes | yes |
+| `BlockFromToEvent` | yes | yes |
+| `BlockGrowEvent` | yes | yes |
+| `BlockIgniteEvent` | yes | yes |
+| `BlockMultiPlaceEvent` | yes | **no** |
+| `BlockPhysicsEvent` | yes | yes |
+| `BlockPistonExtendEvent` | yes | yes |
+| `BlockPistonRetractEvent` | yes | yes |
+| `BlockPlaceEvent` | yes | yes |
+| `BlockReceiveGameEvent` | yes | **no** |
+| `BlockRedstoneEvent` | yes | yes |
+| `BlockShearEntityEvent` | yes | yes |
+| `BlockSpreadEvent` | yes | yes |
+| `BrewingStartEvent` | yes | yes |
+| `CampfireStartEvent` | yes | yes |
+| `CauldronLevelChangeEvent` | yes | yes |
+| `CrafterCraftEvent` | yes | yes |
+| `EntityBlockFormEvent` | yes | yes |
+| `FluidLevelChangeEvent` | yes | **no** |
+| `InventoryBlockStartEvent` | no | **no** |
+| `LeavesDecayEvent` | yes | yes |
+| `MoistureChangeEvent` | yes | yes |
+| `NotePlayEvent` | yes | yes |
+| `SculkBloomEvent` | yes | **no** |
+| `SignChangeEvent` | yes | yes |
+| `SpongeAbsorbEvent` | yes | yes |
+| `TntPrimeEvent` | yes | yes |
+| `VaultDisplayItemEvent` | yes | **no** |
 
+## Dialog events
+
+| Event | Cancellable | Fired |
+|---|---|---|
+| `DialogClearEvent` | yes | **no** |
+| `DialogClickActionEvent` | yes | yes |
+| `DialogShowEvent` | yes | **no** |
+
+## Enchantment events
+
+| Event | Cancellable | Fired |
+|---|---|---|
+| `EnchantItemEvent` | yes | yes |
+| `PrepareItemEnchantEvent` | yes | yes |
+
+## Entity events
+
+| Event | Cancellable | Fired |
+|---|---|---|
+| `AreaEffectCloudApplyEvent` | yes | **no** |
+| `ArrowBodyCountChangeEvent` | yes | **no** |
+| `BatToggleSleepEvent` | yes | **no** |
+| `CreatureSpawnEvent` | yes | yes |
+| `CreeperPowerEvent` | yes | **no** |
+| `EnderDragonChangePhaseEvent` | yes | **no** |
+| `EntityAirChangeEvent` | yes | yes |
+| `EntityBreakDoorEvent` | yes | yes |
+| `EntityBreedEvent` | yes | yes |
+| `EntityChangeBlockEvent` | yes | yes |
+| `EntityCombustByBlockEvent` | yes | **no** |
+| `EntityCombustByEntityEvent` | yes | **no** |
+| `EntityCombustEvent` | yes | yes |
+| `EntityDamageByBlockEvent` | yes | yes |
+| `EntityDamageByEntityEvent` | yes | yes |
+| `EntityDamageEvent` | yes | yes |
+| `EntityDeathEvent` | no | yes |
+| `EntityDismountEvent` | yes | yes |
+| `EntityDropItemEvent` | yes | yes |
+| `EntityDyeEvent` | yes | yes |
+| `EntityEnterBlockEvent` | yes | yes |
+| `EntityEnterLoveModeEvent` | yes | yes |
+| `EntityExhaustionEvent` | yes | yes |
+| `EntityExplodeEvent` | yes | yes |
+| `EntityInteractEvent` | yes | yes |
+| `EntityKnockbackByEntityEvent` | yes | yes |
+| `EntityKnockbackEvent` | yes | yes |
+| `EntityMountEvent` | yes | yes |
+| `EntityPickupItemEvent` | yes | yes |
+| `EntityPlaceEvent` | yes | yes |
+| `EntityPortalEnterEvent` | yes | **no** |
+| `EntityPortalEvent` | yes | yes |
+| `EntityPortalExitEvent` | yes | **no** |
+| `EntityPoseChangeEvent` | yes | yes |
+| `EntityPotionEffectEvent` | yes | yes |
+| `EntityRegainHealthEvent` | yes | yes |
+| `EntityRemoveEvent` | yes | **no** |
+| `EntityResurrectEvent` | yes | yes |
+| `EntityShootBowEvent` | yes | yes |
+| `EntitySpawnEvent` | yes | yes |
+| `EntitySpellCastEvent` | yes | **no** |
+| `EntityTameEvent` | yes | yes |
+| `EntityTargetBlockEvent` | yes | **no** |
+| `EntityTargetEvent` | yes | yes |
+| `EntityTargetLivingEntityEvent` | yes | **no** |
+| `EntityTeleportEvent` | yes | yes |
+| `EntityToggleGlideEvent` | yes | yes |
+| `EntityToggleSitEvent` | yes | yes |
+| `EntityToggleSwimEvent` | yes | yes |
+| `EntityTransformEvent` | yes | yes |
+| `EntityUnleashEvent` | yes | yes |
+| `ExpBottleEvent` | yes | **no** |
+| `ExplosionPrimeEvent` | yes | yes |
+| `FireworkExplodeEvent` | yes | yes |
+| `FoodLevelChangeEvent` | yes | yes |
+| `HorseJumpEvent` | yes | yes |
+| `ItemDespawnEvent` | yes | yes |
+| `ItemMergeEvent` | yes | yes |
+| `ItemSpawnEvent` | yes | yes |
+| `LingeringPotionSplashEvent` | yes | yes |
+| `PigZapEvent` | yes | **no** |
+| `PigZombieAngerEvent` | yes | yes |
+| `PiglinBarterEvent` | yes | yes |
+| `PlayerDeathEvent` | yes | yes |
+| `PotionSplashEvent` | yes | yes |
+| `ProjectileHitEvent` | yes | yes |
+| `ProjectileLaunchEvent` | yes | yes |
+| `SheepDyeWoolEvent` | yes | **no** |
+| `SheepRegrowWoolEvent` | yes | **no** |
+| `SlimeSplitEvent` | yes | **no** |
+| `SpawnerSpawnEvent` | yes | yes |
+| `StriderTemperatureChangeEvent` | yes | yes |
+| `TrialSpawnerSpawnEvent` | yes | yes |
+| `VillagerAcquireTradeEvent` | yes | **no** |
+| `VillagerCareerChangeEvent` | yes | **no** |
+| `VillagerReplenishTradeEvent` | yes | **no** |
+| `VillagerReputationChangeEvent` | yes | **no** |
+| `WardenAngerChangeEvent` | yes | **no** |
+
+## Hanging events
+
+| Event | Cancellable | Fired |
+|---|---|---|
+| `HangingBreakByEntityEvent` | yes | **no** |
+| `HangingBreakEvent` | yes | **no** |
+| `HangingPlaceEvent` | yes | **no** |
+
+## Inventory events
+
+| Event | Cancellable | Fired |
+|---|---|---|
+| `BrewEvent` | yes | yes |
+| `BrewingStandFuelEvent` | yes | yes |
+| `CraftItemEvent` | yes | yes |
+| `FurnaceBurnEvent` | yes | yes |
+| `FurnaceExtractEvent` | no | yes |
+| `FurnaceSmeltEvent` | yes | yes |
+| `FurnaceStartSmeltEvent` | yes | yes |
+| `HopperInventorySearchEvent` | yes | yes |
+| `InventoryCreativeEvent` | yes | yes |
+| `InventoryDragEvent` | yes | yes |
+| `InventoryInteractEvent` | yes | yes |
+| `InventoryMoveItemEvent` | yes | yes |
+| `InventoryOpenEvent` | yes | yes |
+| `InventoryPickupItemEvent` | yes | yes |
+| `PrepareAnvilEvent` | no | yes |
+| `PrepareGrindstoneEvent` | no | yes |
+| `PrepareInventoryResultEvent` | no | yes |
+| `PrepareItemCraftEvent` | yes | yes |
+| `PrepareSmithingEvent` | no | yes |
+| `SmithItemEvent` | yes | yes |
+| `TradeSelectEvent` | yes | yes |
 
 ## Player events
-
-77 events, 10 never fired.
 
 | Event | Cancellable | Fired |
 |---|---|---|
@@ -36,8 +211,8 @@ In numbers: 273 events, 217 fired somewhere, 56 never fired, 246 cancellable.
 | `PlayerChangedWorldEvent` | yes | yes |
 | `PlayerChannelEvent` | yes | yes |
 | `PlayerChatEvent` | yes | yes |
-| `PlayerCommandPreprocessEvent` | yes | **no** |
-| `PlayerCommandSendEvent` | yes | yes |
+| `PlayerCommandPreprocessEvent` | yes | yes |
+| `PlayerCommandSendEvent` | no | yes |
 | `PlayerCustomPayloadEvent` | no | yes |
 | `PlayerDropItemEvent` | yes | yes |
 | `PlayerEditBookEvent` | yes | yes |
@@ -87,182 +262,64 @@ In numbers: 273 events, 217 fired somewhere, 56 never fired, 246 cancellable.
 | `PlayerSpawnLocationEvent` | yes | yes |
 | `PlayerStatisticIncrementEvent` | yes | yes |
 | `PlayerSwapHandsEvent` | yes | yes |
-| `PlayerTakeLecternBookEvent` | yes | **no** |
+| `PlayerTakeLecternBookEvent` | yes | yes |
 | `PlayerTeleportEvent` | yes | yes |
 | `PlayerToggleFlightEvent` | yes | yes |
 | `PlayerToggleSneakEvent` | yes | yes |
 | `PlayerToggleSprintEvent` | yes | yes |
+| `PlayerTransferEvent` | yes | yes |
 | `PlayerUnleashEntityEvent` | yes | yes |
 | `PlayerUnregisterChannelEvent` | yes | yes |
 | `PlayerVelocityEvent` | yes | yes |
 
-## Block events
-
-45 events, 12 never fired.
+## Raid events
 
 | Event | Cancellable | Fired |
 |---|---|---|
-| `BellResonateEvent` | yes | **no** |
-| `BellRingEvent` | yes | yes |
-| `BlockBreakEvent` | yes | yes |
-| `BlockBrushEvent` | yes | yes |
-| `BlockBurnEvent` | yes | yes |
-| `BlockCanBuildEvent` | yes | yes |
-| `BlockCookEvent` | yes | yes |
-| `BlockDamageAbortEvent` | no | yes |
-| `BlockDamageEvent` | yes | yes |
-| `BlockDispenseArmorEvent` | yes | **no** |
-| `BlockDispenseEvent` | yes | yes |
-| `BlockDispenseLootEvent` | yes | **no** |
-| `BlockDropItemEvent` | yes | yes |
-| `BlockExpEvent` | no | yes |
-| `BlockExplodeEvent` | yes | yes |
-| `BlockFadeEvent` | yes | **no** |
-| `BlockFertilizeEvent` | yes | yes |
-| `BlockFormEvent` | yes | yes |
-| `BlockFromToEvent` | yes | yes |
-| `BlockGrowEvent` | yes | yes |
-| `BlockIgniteEvent` | yes | yes |
-| `BlockMultiPlaceEvent` | yes | **no** |
-| `BlockPhysicsEvent` | yes | yes |
-| `BlockPistonExtendEvent` | yes | yes |
-| `BlockPistonRetractEvent` | yes | yes |
-| `BlockPlaceEvent` | yes | yes |
-| `BlockReceiveGameEvent` | yes | **no** |
-| `BlockRedstoneEvent` | yes | yes |
-| `BlockShearEntityEvent` | yes | **no** |
-| `BlockSpreadEvent` | yes | yes |
-| `BrewingStartEvent` | yes | yes |
-| `CampfireStartEvent` | yes | yes |
-| `CauldronLevelChangeEvent` | yes | yes |
-| `CrafterCraftEvent` | yes | yes |
-| `EntityBlockFormEvent` | yes | **no** |
-| `FluidLevelChangeEvent` | yes | **no** |
-| `InventoryBlockStartEvent` | no | **no** |
-| `LeavesDecayEvent` | yes | yes |
-| `MoistureChangeEvent` | yes | yes |
-| `NotePlayEvent` | yes | yes |
-| `SculkBloomEvent` | yes | **no** |
-| `SignChangeEvent` | yes | yes |
-| `SpongeAbsorbEvent` | yes | yes |
-| `TntPrimeEvent` | yes | yes |
-| `VaultDisplayItemEvent` | yes | **no** |
+| `RaidFinishEvent` | yes | yes |
+| `RaidSpawnWaveEvent` | yes | yes |
+| `RaidStopEvent` | yes | yes |
+| `RaidTriggerEvent` | yes | yes |
 
-## Entity events
-
-77 events, 26 never fired.
+## Server events
 
 | Event | Cancellable | Fired |
 |---|---|---|
-| `AreaEffectCloudApplyEvent` | yes | **no** |
-| `ArrowBodyCountChangeEvent` | yes | **no** |
-| `BatToggleSleepEvent` | yes | **no** |
-| `CreatureSpawnEvent` | yes | yes |
-| `CreeperPowerEvent` | yes | **no** |
-| `EnderDragonChangePhaseEvent` | yes | **no** |
-| `EntityAirChangeEvent` | yes | yes |
-| `EntityBreakDoorEvent` | yes | yes |
-| `EntityBreedEvent` | yes | yes |
-| `EntityChangeBlockEvent` | yes | yes |
-| `EntityCombustByBlockEvent` | yes | **no** |
-| `EntityCombustByEntityEvent` | yes | **no** |
-| `EntityCombustEvent` | yes | yes |
-| `EntityDamageByBlockEvent` | yes | yes |
-| `EntityDamageByEntityEvent` | yes | yes |
-| `EntityDamageEvent` | yes | yes |
-| `EntityDeathEvent` | no | yes |
-| `EntityDismountEvent` | yes | yes |
-| `EntityDropItemEvent` | yes | yes |
-| `EntityDyeEvent` | yes | yes |
-| `EntityEnterBlockEvent` | yes | yes |
-| `EntityEnterLoveModeEvent` | yes | yes |
-| `EntityExhaustionEvent` | yes | yes |
-| `EntityExplodeEvent` | yes | yes |
-| `EntityInteractEvent` | yes | yes |
-| `EntityKnockbackByEntityEvent` | yes | **no** |
-| `EntityKnockbackEvent` | yes | **no** |
-| `EntityMountEvent` | yes | yes |
-| `EntityPickupItemEvent` | yes | yes |
-| `EntityPlaceEvent` | yes | yes |
-| `EntityPortalEnterEvent` | yes | **no** |
-| `EntityPortalEvent` | yes | yes |
-| `EntityPortalExitEvent` | yes | **no** |
-| `EntityPoseChangeEvent` | yes | yes |
-| `EntityPotionEffectEvent` | yes | yes |
-| `EntityRegainHealthEvent` | yes | yes |
-| `EntityRemoveEvent` | yes | **no** |
-| `EntityResurrectEvent` | yes | yes |
-| `EntityShootBowEvent` | yes | yes |
-| `EntitySpawnEvent` | yes | yes |
-| `EntitySpellCastEvent` | yes | **no** |
-| `EntityTameEvent` | yes | yes |
-| `EntityTargetBlockEvent` | yes | **no** |
-| `EntityTargetEvent` | yes | yes |
-| `EntityTargetLivingEntityEvent` | yes | **no** |
-| `EntityTeleportEvent` | yes | yes |
-| `EntityToggleGlideEvent` | yes | yes |
-| `EntityToggleSwimEvent` | yes | yes |
-| `EntityTransformEvent` | yes | yes |
-| `EntityUnleashEvent` | yes | yes |
-| `ExpBottleEvent` | yes | **no** |
-| `ExplosionPrimeEvent` | yes | yes |
-| `FireworkExplodeEvent` | yes | yes |
-| `FoodLevelChangeEvent` | yes | yes |
-| `HorseJumpEvent` | yes | yes |
-| `ItemDespawnEvent` | yes | yes |
-| `ItemMergeEvent` | yes | yes |
-| `ItemSpawnEvent` | yes | yes |
-| `LingeringPotionSplashEvent` | yes | yes |
-| `PigZapEvent` | yes | **no** |
-| `PigZombieAngerEvent` | yes | yes |
-| `PiglinBarterEvent` | yes | yes |
-| `PlayerDeathEvent` | yes | yes |
-| `PotionSplashEvent` | yes | yes |
-| `ProjectileHitEvent` | yes | yes |
-| `ProjectileLaunchEvent` | yes | yes |
-| `SheepDyeWoolEvent` | yes | **no** |
-| `SheepRegrowWoolEvent` | yes | **no** |
-| `SlimeSplitEvent` | yes | **no** |
-| `SpawnerSpawnEvent` | yes | yes |
-| `StriderTemperatureChangeEvent` | yes | **no** |
-| `TrialSpawnerSpawnEvent` | yes | yes |
-| `VillagerAcquireTradeEvent` | yes | **no** |
-| `VillagerCareerChangeEvent` | yes | **no** |
-| `VillagerReplenishTradeEvent` | yes | **no** |
-| `VillagerReputationChangeEvent` | yes | **no** |
-| `WardenAngerChangeEvent` | yes | **no** |
+| `BedrockConnectionPacketReceivedEvent` | yes | yes |
+| `BedrockConnectionPacketSentEvent` | yes | yes |
+| `JavaConnectionPacketReceivedEvent` | yes | yes |
+| `JavaConnectionPacketSentEvent` | yes | yes |
+| `MapInitializeEvent` | no | **no** |
+| `PacketReceivedEvent` | yes | yes |
+| `PacketSentEvent` | yes | yes |
+| `PluginDisableEvent` | yes | yes |
+| `PluginEnableEvent` | yes | yes |
+| `ServerBroadcastEvent` | yes | yes |
+| `ServerCommandEvent` | yes | yes |
+| `ServerListPingEvent` | no | yes |
+| `ServerLoadEvent` | no | yes |
+| `ServerTickEndEvent` | no | yes |
+| `ServerTickStartEvent` | no | yes |
+| `ServiceRegisterEvent` | yes | yes |
+| `ServiceUnregisterEvent` | yes | yes |
+| `TabCompleteEvent` | yes | yes |
 
-## Inventory events
-
-21 events, all fired.
+## Vehicle events
 
 | Event | Cancellable | Fired |
 |---|---|---|
-| `BrewEvent` | yes | yes |
-| `BrewingStandFuelEvent` | yes | yes |
-| `CraftItemEvent` | yes | yes |
-| `FurnaceBurnEvent` | yes | yes |
-| `FurnaceExtractEvent` | no | yes |
-| `FurnaceSmeltEvent` | yes | yes |
-| `FurnaceStartSmeltEvent` | yes | yes |
-| `HopperInventorySearchEvent` | yes | yes |
-| `InventoryCreativeEvent` | yes | yes |
-| `InventoryDragEvent` | yes | yes |
-| `InventoryInteractEvent` | yes | yes |
-| `InventoryMoveItemEvent` | yes | yes |
-| `InventoryOpenEvent` | yes | yes |
-| `InventoryPickupItemEvent` | yes | yes |
-| `PrepareAnvilEvent` | no | yes |
-| `PrepareGrindstoneEvent` | no | yes |
-| `PrepareInventoryResultEvent` | no | yes |
-| `PrepareItemCraftEvent` | yes | yes |
-| `PrepareSmithingEvent` | no | yes |
-| `SmithItemEvent` | yes | yes |
-| `TradeSelectEvent` | yes | yes |
+| `VehicleBlockCollisionEvent` | yes | yes |
+| `VehicleCollisionEvent` | yes | yes |
+| `VehicleCreateEvent` | yes | yes |
+| `VehicleDamageEvent` | yes | yes |
+| `VehicleDestroyEvent` | yes | yes |
+| `VehicleEnterEvent` | yes | yes |
+| `VehicleEntityCollisionEvent` | yes | yes |
+| `VehicleExitEvent` | yes | yes |
+| `VehicleMoveEvent` | yes | yes |
+| `VehicleUpdateEvent` | yes | yes |
 
 ## World events
-
-22 events, 2 never fired.
 
 | Event | Cancellable | Fired |
 |---|---|---|
@@ -288,76 +345,3 @@ In numbers: 273 events, 217 fired somewhere, 56 never fired, 246 cancellable.
 | `WorldLoadEvent` | no | yes |
 | `WorldSaveEvent` | yes | yes |
 | `WorldUnloadEvent` | yes | yes |
-
-## Server events
-
-9 events, 1 never fired.
-
-| Event | Cancellable | Fired |
-|---|---|---|
-| `MapInitializeEvent` | no | **no** |
-| `PacketReceivedEvent` | yes | yes |
-| `PacketSentEvent` | yes | yes |
-| `ServerBroadcastEvent` | yes | yes |
-| `ServerCommandEvent` | yes | yes |
-| `ServerListPingEvent` | no | yes |
-| `ServerLoadEvent` | no | yes |
-| `ServerTickEndEvent` | no | yes |
-| `ServerTickStartEvent` | no | yes |
-
-## Hanging events
-
-3 events, 3 never fired.
-
-| Event | Cancellable | Fired |
-|---|---|---|
-| `HangingBreakByEntityEvent` | yes | **no** |
-| `HangingBreakEvent` | yes | **no** |
-| `HangingPlaceEvent` | yes | **no** |
-
-## Vehicle events
-
-10 events, all fired.
-
-| Event | Cancellable | Fired |
-|---|---|---|
-| `VehicleBlockCollisionEvent` | yes | yes |
-| `VehicleCollisionEvent` | yes | yes |
-| `VehicleCreateEvent` | yes | yes |
-| `VehicleDamageEvent` | yes | yes |
-| `VehicleDestroyEvent` | yes | yes |
-| `VehicleEnterEvent` | yes | yes |
-| `VehicleEntityCollisionEvent` | yes | yes |
-| `VehicleExitEvent` | yes | yes |
-| `VehicleMoveEvent` | yes | yes |
-| `VehicleUpdateEvent` | yes | yes |
-
-## Enchantment events
-
-2 events, all fired.
-
-| Event | Cancellable | Fired |
-|---|---|---|
-| `EnchantItemEvent` | yes | yes |
-| `PrepareItemEnchantEvent` | yes | yes |
-
-## Raid events
-
-4 events, all fired.
-
-| Event | Cancellable | Fired |
-|---|---|---|
-| `RaidFinishEvent` | yes | yes |
-| `RaidSpawnWaveEvent` | yes | yes |
-| `RaidStopEvent` | yes | yes |
-| `RaidTriggerEvent` | yes | yes |
-
-## Dialog events
-
-3 events, 2 never fired.
-
-| Event | Cancellable | Fired |
-|---|---|---|
-| `DialogClearEvent` | yes | **no** |
-| `DialogClickActionEvent` | yes | yes |
-| `DialogShowEvent` | yes | **no** |

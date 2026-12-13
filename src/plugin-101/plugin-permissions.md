@@ -97,3 +97,9 @@ Allow access to read the memory information specifically
 #### `sys.info.os` { data-since=0.1 }
 
 Allow reading OS info specifically
+
+## Server control
+
+### `server.shutdown` { data-since=0.2 }
+
+Request `permissions::SERVER_SHUTDOWN` in your plugin metadata only if the plugin needs to stop the server. Without this permission, `server.shutdown(save).await` returns an error.

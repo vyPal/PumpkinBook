@@ -109,7 +109,7 @@ The rest are read-only accessors specific to that one block type, all reachable 
 | `DispenserBlockEntity`, `DropperBlockEntity`, `ShelfBlockEntity`, `CampfireBlockEntity` | `get_container` only |
 | `BedBlockEntity`, `BrushableBlockBlockEntity`, `CalibratedSculkSensorBlockEntity`, `ConduitBlockEntity`, `DaylightDetectorBlockEntity`, `DecoratedPotBlockEntity`, `EnchantingTableBlockEntity`, `EndPortalBlockEntity`, `PotentSulfurBlockEntity`, `SculkCatalystBlockEntity`, `SculkSensorBlockEntity`, `TestBlockBlockEntity`, `TestInstanceBlockBlockEntity`, `TrialSpawnerBlockEntity`, `VaultBlockEntity` | base `BlockEntity` only, no extra state exposed yet |
 
-For the exact method signatures of any of these, `block-entity.wit` in the [WIT source](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/block-entity.wit) is short and readable enough to check directly.
+For the exact method signatures of any of these, `block-entity.wit` in the [WIT source](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/block-entity.wit) is short and readable enough to check directly.
 
 ## Putting it together
 

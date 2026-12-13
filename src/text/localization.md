@@ -42,7 +42,7 @@ Loading a couple of custom keys at startup, then using one to build a system mes
 ```rust
 use pumpkin_plugin_api::{common::Locale, i18n, text::TextComponent, Context, Result};
 
-fn on_load(&self, context: Context) -> Result<()> {
+async fn on_load(&self, context: Context) -> Result<()> {
   let translations = r#"{
     "my_plugin:shop_closed": "The shop is currently closed."
   }"#;

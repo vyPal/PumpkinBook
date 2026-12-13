@@ -6,7 +6,7 @@
 use pumpkin_plugin_api::PersistentDataHolder;
 ```
 
-Bringing the trait into scope is enough, its methods then show up directly on `ItemStack`, `Entity`, `BlockEntity`, `Chunk`, `World`, and `Player`.
+Await the typed getters and setters, even when the underlying raw data call is synchronous. The trait provides these helpers on `ItemStack`, `Entity`, `BlockEntity`, `Chunk`, `World`, and `Player`.
 
 ## Typed values
 
@@ -21,10 +21,10 @@ For each primitive NBT type there's a `set_*`/`get_*` pair, both namespaced by a
 ```rust
 use pumpkin_plugin_api::{uuid, PersistentDataHolder};
 
-item.set_string("my_plugin", "owner_uuid", &uuid::to_string(player.get_id()));
-item.set_int("my_plugin", "charges", 3);
+item.set_string("my_plugin", "owner_uuid", &uuid::to_string(player.get_id())).await;
+item.set_int("my_plugin", "charges", 3).await;
 
-if let Some(charges) = item.get_int("my_plugin", "charges") {
+if let Some(charges) = item.get_int("my_plugin", "charges").await {
   // ...
 }
 ```
@@ -59,7 +59,7 @@ let tree = NbtTree {
   ],
 };
 
-item.set_custom_data("my_plugin", "profile", &tree);
+item.set_custom_data("my_plugin".into(), "profile".into(), tree).await;
 ```
 
 ## What this works on
@@ -73,14 +73,14 @@ An item enchanter that limits a custom item to three uses, tracked directly on t
 ```rust
 use pumpkin_plugin_api::{ItemStack, PersistentDataHolder};
 
-fn try_use_charged_item(item: &ItemStack) -> bool {
-  let charges = item.get_int("my_plugin", "charges").unwrap_or(3);
+async fn try_use_charged_item(item: &ItemStack) -> bool {
+  let charges = item.get_int("my_plugin", "charges").await.unwrap_or(3);
 
   if charges <= 0 {
     return false;
   }
 
-  item.set_int("my_plugin", "charges", charges - 1);
+  item.set_int("my_plugin", "charges", charges - 1).await;
   true
 }
 ```

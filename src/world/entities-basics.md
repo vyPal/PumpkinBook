@@ -92,7 +92,7 @@ Casts a ray from this entity's eye position in its facing direction, up to `max_
 
 ### `.get_nearby_entities(x, y, z)` { data-since=0.1 }
 
-Returns every entity within `x`/`y`/`z` blocks on each axis of this entity's position (a box, not a sphere).
+Returns nearby entities, including players, within `x`/`y`/`z` blocks on each axis of this entity's position (a box, not a sphere).
 
 ### `.get_vehicle()` / `.set_vehicle(vehicle)` { data-since=0.1 }
 
@@ -113,6 +113,14 @@ Attaches your own namespaced NBT to the entity, persisted with it across saves. 
 ### `.remove()` { data-since=0.1 }
 
 Removes the entity from the world entirely, immediately, no drops, no death animation, no events. If you want a "real" death, use `.damage()` with enough force to bring health to zero instead.
+
+### `.get_body_yaw()` { data-since=0.2 }
+
+Use `entity.get_body_yaw()` for body rotation when the head and torso can turn independently. Nonliving entities return their ordinary yaw. Pumpkin does not track a separate body yaw for players.
+
+### `world.get_entity_by_id(id)` / `world.get_entity_by_uuid(id)` { data-since=0.2 }
+
+Both lookups return `Option<Entity>` in the selected world. Handle a missing entity if you stored its ID for a later task. To query a region use `world.get_entities_in_box(min, max)` with two position triples.
 
 ## Putting it together
 

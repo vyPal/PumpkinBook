@@ -19,7 +19,7 @@ let form = SimpleFormBuilder::new(
   .button(TextComponent::text("Mage"), None)
   .build();
 
-bedrock_player.open_form(form);
+bedrock_player.open_form(form).await;
 ```
 
 `image` is `Option<FormImage>`, build one with `forms::url_image(url)` or `forms::path_image(path)` instead of constructing the type by hand.
@@ -65,7 +65,7 @@ let form = CustomFormBuilder::new(TextComponent::text("Character settings"))
 Returns a `u32` form id, hold onto it, it's how you'll match the response back to this specific form.
 
 ```rust
-let form_id = bedrock_player.open_form(form);
+let form_id = bedrock_player.open_form(form).await;
 ```
 
 ## Reading the response
@@ -74,19 +74,21 @@ Forms don't have a callback method, the response comes back through an event: `B
 
 ```rust
 use pumpkin_plugin_api::{
-  events::{BedrockFormResponseEvent, EventData},
+  events::{BedrockFormResponseEvent, EventRef},
   forms::FormResponse,
 };
 
+struct FormResponseHandler;
+
 impl EventHandler<BedrockFormResponseEvent> for FormResponseHandler {
-  fn handle(&self, _server: Server, event: EventData<BedrockFormResponseEvent>) -> EventData<BedrockFormResponseEvent> {
+  async fn handle(&self, _server: Server, handle: EventRef<'_, BedrockFormResponseEvent>) {
+    let Ok(event) = handle.get() else { return };
     match FormResponse::parse(event.response_data.clone()) {
       FormResponse::Simple(index) => tracing::info!("Form {}: button {index} clicked", event.form_id),
       FormResponse::Modal(confirmed) => tracing::info!("Form {}: {confirmed}", event.form_id),
       FormResponse::Custom(values) => tracing::info!("Form {}: {values:?}", event.form_id),
       FormResponse::Closed => tracing::info!("Form {} was closed without a response.", event.form_id),
     }
-    event
   }
 }
 ```
@@ -100,12 +102,12 @@ Sending a class-select form and handling the response by form id:
 
 ```rust
 use pumpkin_plugin_api::{
-  events::{BedrockFormResponseEvent, EventData},
+  events::BedrockFormResponseEvent,
   forms::{FormResponse, SimpleFormBuilder},
   text::TextComponent,
 };
 
-fn open_class_select(bedrock_player: &BedrockPlayer) -> u32 {
+async fn open_class_select(bedrock_player: &BedrockPlayer) -> u32 {
   let form = SimpleFormBuilder::new(
     TextComponent::text("Choose a class"),
     TextComponent::text("Pick your starting class."),
@@ -114,10 +116,10 @@ fn open_class_select(bedrock_player: &BedrockPlayer) -> u32 {
     .button(TextComponent::text("Mage"), None)
     .build();
 
-  bedrock_player.open_form(form)
+  bedrock_player.open_form(form).await
 }
 
-fn handle_response(event: EventData<BedrockFormResponseEvent>, class_select_form_id: u32) {
+fn handle_response(event: BedrockFormResponseEvent, class_select_form_id: u32) {
   if event.form_id != class_select_form_id {
     return; // not our form
   }

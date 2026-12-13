@@ -21,7 +21,7 @@ Builds a crafting-grid-shaped recipe (up to 3x3).
 ```rust
 use pumpkin_plugin_api::{recipe::{RecipeCategory, ShapedRecipeBuilder}, ItemStack};
 
-fn register_recipes(server: &Server) {
+async fn register_recipes(server: &Server) {
   let manager = server.get_recipe_manager();
 
   manager.register(
@@ -36,7 +36,7 @@ fn register_recipes(server: &Server) {
       .category(RecipeCategory::Equipment)
       .group("swords")
       .show_notification(true)
-  ).expect("failed to register shaped recipe");
+  ).await.expect("failed to register shaped recipe");
 }
 ```
 
@@ -55,7 +55,7 @@ manager.register(
   ShapelessRecipeBuilder::new("my_plugin:flint_from_gravel", ItemStack::new("minecraft:flint", 1))
     .ingredient_count("minecraft:gravel", 3)
     .category(RecipeCategory::Misc)
-).expect("failed to register shapeless recipe");
+).await.expect("failed to register shapeless recipe");
 ```
 
 `.ingredient(ing)` adds one, `.ingredient_count(ing, n)` adds the same ingredient `n` times, and `.ingredients([...])` adds several at once. Up to 9 total.
@@ -78,14 +78,14 @@ manager.register(
   .cooking_time(100)
   .experience(0.7)
   .category(RecipeCategory::Misc)
-).expect("failed to register smelting recipe");
+).await.expect("failed to register smelting recipe");
 ```
 
 `.experience(xp)` sets how much experience the player gets for collecting the cooked output.
 
 ## Registering
 
-`manager.register(builder)` works for all three builder types (it's generic over a `RegistrableRecipe` trait each of them implements), and validates before registering, `RecipeError` covers empty ids, empty/oversized patterns, mismatched row widths, unmapped pattern characters, empty/oversized ingredient lists, and a missing cooking input.
+`manager.register(builder).await` works for all three builder types (it's generic over a `RegistrableRecipe` trait each of them implements), and validates before registering, `RecipeError` covers empty ids, empty/oversized patterns, mismatched row widths, unmapped pattern characters, empty/oversized ingredient lists, and a missing cooking input.
 
 `Context`, `Server`, and `RecipeManager` all also expose the same thing under more specific names (`register_shaped_recipe`, `register_shapeless_recipe`, `register_cooking_recipe`) if you'd rather call it on whichever handle you already have instead of fetching the manager first, they all end up doing the same validation and registration.
 
@@ -99,25 +99,25 @@ use pumpkin_plugin_api::{
   Context, ItemStack, Result,
 };
 
-fn on_load(&self, context: Context) -> Result<()> {
+async fn on_load(&self, context: Context) -> Result<()> {
   context.register_shaped_recipe(
     ShapedRecipeBuilder::new("my_plugin:ruby_pickaxe", ItemStack::new("minecraft:diamond_pickaxe", 1))
       .pattern(["RRR", " S ", " S "])
       .key('R', "my_plugin:ruby")
       .key('S', "minecraft:stick")
       .category(RecipeCategory::Equipment)
-  ).map_err(|e| e.to_string())?;
+  ).await.map_err(|e| e.to_string())?;
 
   context.register_shapeless_recipe(
     ShapelessRecipeBuilder::new("my_plugin:ruby_from_shards", ItemStack::new("my_plugin:ruby", 1))
       .ingredient_count("my_plugin:ruby_shard", 4)
       .category(RecipeCategory::Misc)
-  ).map_err(|e| e.to_string())?;
+  ).await.map_err(|e| e.to_string())?;
 
   context.register_cooking_recipe(
     CookingRecipeBuilder::smelting("my_plugin:ruby_shard_from_ore", "my_plugin:ruby_ore", ItemStack::new("my_plugin:ruby_shard", 1))
       .experience(1.0)
-  ).map_err(|e| e.to_string())?;
+  ).await.map_err(|e| e.to_string())?;
 
   Ok(())
 }

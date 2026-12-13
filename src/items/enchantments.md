@@ -11,7 +11,7 @@ Register brand new enchantments (not just apply vanilla ones, covered in [Item s
 ```rust
 use pumpkin_plugin_api::{enchantment::{AttributeModifierSlot, EnchantmentBuilder}, text::TextComponent};
 
-fn register_enchantments(server: &Server) {
+async fn register_enchantments(server: &Server) {
   let manager = server.get_enchantment_manager();
 
   manager.register(
@@ -22,7 +22,7 @@ fn register_enchantments(server: &Server) {
       .weight(2)
       .slots([AttributeModifierSlot::MainHand])
       .exclusive_with("custom:poison_touch")
-  ).expect("failed to register custom enchantment");
+  ).await.expect("failed to register custom enchantment");
 }
 ```
 
@@ -35,19 +35,19 @@ fn register_enchantments(server: &Server) {
 
 Registering validates first, `EnchantmentError::EmptyId` for a blank id, `InvalidMaxLevel` if `max_level` is `0`, or `RegistrationFailed(reason)` if the server rejects it (a duplicate id, for example).
 
-Same shortcuts as recipes: `manager.register(builder)`, or `context.register_enchantment(builder)`/`server.register_enchantment(builder)` if you'd rather not fetch the manager first.
+Same shortcuts as recipes: `manager.register(builder).await`, or `context.register_enchantment(builder).await`/`server.register_enchantment(builder).await` if you'd rather not fetch the manager first.
 
 ## Applying one to an item
 
 Custom enchantments live on `ItemStack` the same way vanilla ones do, but addressed by id string instead of the `Enchantment` enum, see [Item stacks](./item-stack.md#enchantments):
 
 ```rust
-fn give_sword() -> ItemStack {
+async fn give_sword() -> ItemStack {
   let sword = ItemStack::new("minecraft:diamond_sword", 1);
-  sword.add_custom_enchantment("my_plugin:lifesteal", 2);
+  sword.add_custom_enchantment("my_plugin:lifesteal".into(), 2).await;
 
-  assert!(sword.has_custom_enchantment("my_plugin:lifesteal"));
-  assert_eq!(sword.get_custom_enchantment_level("my_plugin:lifesteal"), Some(2));
+  assert!(sword.has_custom_enchantment("my_plugin:lifesteal".into()).await);
+  assert_eq!(sword.get_custom_enchantment_level("my_plugin:lifesteal".into()).await, Some(2));
 
   sword
 }
@@ -81,24 +81,24 @@ use pumpkin_plugin_api::{
   text::TextComponent, Context, ItemStack, Result,
 };
 
-fn on_load(&self, context: Context) -> Result<()> {
+async fn on_load(&self, context: Context) -> Result<()> {
   context.register_enchantment(
     EnchantmentBuilder::new("my_plugin:vampiric", TextComponent::text("Vampiric"))
       .max_level(2)
       .weight(1)
       .supported_items("#minecraft:enchantable/sword")
       .slots([AttributeModifierSlot::MainHand])
-  ).map_err(|e| e.to_string())?;
+  ).await.map_err(|e| e.to_string())?;
 
   Ok(())
 }
 
-fn starter_vampiric_sword() -> ItemStack {
+async fn starter_vampiric_sword() -> ItemStack {
   let sword = ItemStack::new("minecraft:iron_sword", 1);
-  sword.add_custom_enchantment("my_plugin:vampiric", 1);
+  sword.add_custom_enchantment("my_plugin:vampiric".into(), 1).await;
 
   let name = TextComponent::text(&format!("Vampiric Blade {}", to_roman_numeral(1)));
-  sword.set_custom_name(Some(name));
+  sword.set_custom_name(Some(name)).await;
 
   sword
 }

@@ -44,6 +44,18 @@ Lists every loaded `World`, looks one up by dimension name (`"minecraft:overworl
 
 Creates or loads a world with the given name and `Dimension` (`Overworld`, `Nether`, `End`). If a world with that name already exists, returns the existing one instead of erroring.
 
+### `.create_world_with_seed(name, dimension, seed)` { data-since=0.2 }
+
+Pass `Some(i64)` for a specific seed or `None` for the default. Choose a new world name to generate fresh terrain. The server may load an existing world by name.
+
+```rust
+use pumpkin_plugin_api::Dimension;
+let arena = server.create_world_with_seed(
+  "arena".into(), Dimension::Overworld, Some(12345)
+).await;
+tracing::info!("Arena seed {}", arena.get_seed());
+```
+
 ### `.unload_world(name)` { data-since=0.1 }
 
 Unloads and saves a world. Fails if the world doesn't exist, is the primary/default world, or still has players in it.
@@ -54,9 +66,20 @@ Saves every online player, their advancements, and every loaded world to disk im
 
 ## Messaging
 
-### `.broadcast(message)` / `.broadcast_tab_list_header_footer(header, footer)` { data-since=0.1 }
+### `.broadcast_message(message, sender)` { data-since=0.2 }
 
-`broadcast` sends a plain string to every player's chat on the whole server (not just one world, contrast with `World::broadcast_system_message`, which takes a full `TextComponent` and is scoped to one world). `broadcast_tab_list_header_footer` sets the tab list header/footer for everyone at once.
+Pass two text components. The host consumes both handles and broadcasts across worlds. For one world use `world.broadcast_system_message`.
+
+```rust
+server.broadcast_message(
+  TextComponent::text("The arena is open."),
+  TextComponent::text("Arena")
+).await;
+```
+
+### `.broadcast_tab_list_header_footer(header, footer)` { data-since=0.1 }
+
+Sets the tab list header and footer for everyone.
 
 ### `.delete_message_by_signature(signature)` / `.delete_message_by_id(signature_id)` { data-since=0.1 }
 
@@ -78,12 +101,24 @@ Runs `command` (without the leading `/`) as if `sender` had typed it. Useful for
 ```rust
 use pumpkin_plugin_api::server::CommandSender as ExecCommandSender;
 
-server.execute_command("say Server restarting in 5 minutes!", ExecCommandSender::Console);
+server.execute_command("say Server restarting in 5 minutes!".into(), ExecCommandSender::Console).await;
 ```
 
 ## Server configuration
 
 Read-only getters for the server's static config: `.is_hardcore()`, `.is_online_mode()`, `.get_motd()`, `.has_whitelist()`, `.get_allow_nether()`, `.get_allow_end()`, `.get_view_distance()`, `.get_simulation_distance()`, `.get_default_gamemode()`.
+
+### `.get_tick_info()` { data-since=0.2 }
+
+Inspect the target tick rate, tick count, average tick time and recent nanosecond samples. The flags `is_frozen`, `is_stepping` and `is_sprinting` help explain deviations from normal tick timing.
+
+### `.get_all_permissions()` { data-since=0.2 }
+
+Lists registered permission definitions, including server and plugin nodes. To check a specific sender, use `sender.has_permission(node).await` instead.
+
+### `.shutdown(save)` { data-since=0.2 }
+
+Await the shutdown request and handle its error result. The host checks [server.shutdown](../plugin-101/plugin-permissions.md#servershutdown) before initiating shutdown. Pass `true` to save worlds first.
 
 ## Managers
 

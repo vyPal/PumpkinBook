@@ -50,7 +50,7 @@ Sends a raw clientbound GameEvent packet, a `ClientGameEvent` (`NoRespawnBlockAv
 
 ### `.send_entity_status(entity_id, status)` { data-since=0.1 }
 
-Sends an entity status/animation packet for an arbitrary entity id, an `EntityStatus` (dozens of variants, `Poof`, `Teleport`, `VillagerHappy`, `TotemUse`-adjacent effects, and more, see `entity-statuses.wit` in the [WIT source](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/entity-statuses.wit) for the full list). This is the same visual/sound trigger vanilla uses for one-shot mob animations, sent directly rather than through whatever normally causes it.
+Sends an entity status/animation packet for an arbitrary entity id, an `EntityStatus` (dozens of variants, `Poof`, `Teleport`, `VillagerHappy`, `TotemUse`-adjacent effects, and more, see `entity-statuses.wit` in the [WIT source](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/entity-statuses.wit) for the full list). This is the same visual/sound trigger vanilla uses for one-shot mob animations, sent directly rather than through whatever normally causes it.
 
 ## Bedrock-specific
 
@@ -91,12 +91,13 @@ A `BedrockKickOptions` (a protocol-level `BedrockDisconnectReason`, a display me
 
 ## Putting it together
 
-Greeting a player differently depending on which platform they connected from:
+Log the client brand or device model when a player joins.
 
 ```rust
-use pumpkin_plugin_api::{events::{EventData, PlayerJoinEvent}, text::TextComponent};
+use pumpkin_plugin_api::events::{EventRef, PlayerJoinEvent};
 
-fn handle(&self, _server: Server, event: EventData<PlayerJoinEvent>) -> EventData<PlayerJoinEvent> {
+async fn handle(&self, _server: Server, handle: EventRef<'_, PlayerJoinEvent>) {
+  let Ok(event) = handle.get() else { return };
   let player = &event.player;
 
   if let Some(java) = player.as_java() {
@@ -106,7 +107,5 @@ fn handle(&self, _server: Server, event: EventData<PlayerJoinEvent>) -> EventDat
     let settings = bedrock.get_settings();
     tracing::info!("{} joined via Bedrock Edition on {}", player.get_name(), settings.device_model);
   }
-
-  event
 }
 ```

@@ -12,7 +12,7 @@ use pumpkin_plugin_api::{
 struct HelloCommand;
 
 impl CommandHandler for HelloCommand {
-  fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
     Ok(1)
   }
 }
@@ -29,7 +29,7 @@ struct SetPermissionCommand {
 }
 ```
 
-The same instance handles every invocation, and `handle()` only takes `&self`, so anything mutable needs to sit behind a `Mutex`, `RwLock` or `RefCell`.
+The same instance handles every invocation, and `handle()` only takes `&self`, so anything mutable needs to sit behind a `Mutex` or `RwLock` or use an atomic counter. Drop guards before awaiting host calls.
 
 ## Reading arguments
 
@@ -40,7 +40,7 @@ The `key` is the **name you gave the argument node** when you built the tree. Wh
 ```rust
 if let Arg::Players(targets) = args.get_value("players") {
   for target in targets {
-    target.set_gamemode(GameMode::Survival);
+    target.set_gamemode(GameMode::Survival).await;
   }
 }
 ```
@@ -56,10 +56,10 @@ First, a typo in a key is silent. It doesn't panic, it doesn't log, your executo
 const PLAYERS_ARG: &str = "players";
 
 // building
-CommandNode::argument(PLAYERS_ARG, &ArgumentType::Players)
+CommandNode::argument(PLAYERS_ARG, &ArgumentType::Players);
 
 // reading
-args.get_value(PLAYERS_ARG)
+args.get_value(PLAYERS_ARG);
 ```
 
 Second, "was this optional argument supplied?" is answered by whether the variant matches, not by an `Option`. That's what makes the [optional argument pattern](./command-tree.md#optional-arguments) work: the same executor sits on both branches, and a mismatched variant tells you the player took the short one.
@@ -149,7 +149,7 @@ sender.send_message(text);
 
 ### What they're allowed to do
 
-`has_permission(server, node)` checks a permission node, `permission_level()` and `has_permission_level(level)` check the op level. These are worth knowing about even though your command already has a permission attached, since they let you gate individual branches, which is otherwise impossible. See [Command permissions](./permissions.md).
+`has_permission(node).await` checks a permission node, `permission_level()` and `has_permission_level(level)` check the op level. These are worth knowing about even though your command already has a permission attached, since they let you gate individual branches, which is otherwise impossible. See [Command permissions](./permissions.md).
 
 ### The rest
 
@@ -195,10 +195,8 @@ return Err(CommandError::CommandFailed(TextComponent::text("Home not found.")));
 return Err(CommandError::InvalidRequirement);
 ```
 
-If your executor panics or otherwise fails at the WASM level, the server catches it and shows the sender a red `Wasm command failed with following error: ...`. Useful while developing, not something you want players to ever see.
-
 > [!WARNING]
-> A trap does more than fail that one command. The plugin's instance is left in a broken state, so every later call into it (other commands, event handlers, scheduled tasks, IPC from other plugins) fails with `Wasm plugin store failed during a guest call` and the original error. The plugin still shows as loaded, but it's dead until the server restarts or the plugin is reloaded. Other plugins keep working. A Rust `panic!` is the usual way to cause this by accident, so treat `unwrap()` in handlers with suspicion.
+> Handle expected failures with a command result. A panic traps the Wasm callback and can prevent later calls from succeeding. Avoid `unwrap()` on player input.
 
 ## Keep executors quick
 
@@ -222,7 +220,7 @@ struct WarpSuggestions {
 }
 
 impl CommandSuggestionHandler for WarpSuggestions {
-  fn suggest(&self, _sender: CommandSender, _server: Server, request: SuggestionRequest) -> CommandSuggestions {
+  async fn suggest(&self, _sender: CommandSender, _server: Server, request: SuggestionRequest) -> CommandSuggestions {
     let prefix = &request.remaining;
     let values = self.warps.0.read().unwrap().keys()
       .filter(|name| name.starts_with(prefix.as_str()))
@@ -237,7 +235,7 @@ impl CommandSuggestionHandler for WarpSuggestions {
   }
 }
 
-CommandNode::argument(NAME_ARG, &ArgumentType::String(StringType::SingleWord))
+let node = CommandNode::argument(NAME_ARG, &ArgumentType::String(StringType::SingleWord))
   .suggest(WarpSuggestions { warps: Arc::clone(&warps) })
   .execute(WarpCommand { warps: Arc::clone(&warps) });
 ```
@@ -248,10 +246,12 @@ CommandNode::argument(NAME_ARG, &ArgumentType::String(StringType::SingleWord))
 
 Two events let you see commands going past, which is handy for logging, or for blocking a command from another plugin:
 
-- `PlayerCommandSendEvent` fires when a player sends a command, with the command string (no leading `/`). Cancellable.
+- `PlayerCommandPreprocessEvent` fires when a player sends a command, with the command string (no leading `/`). Cancellable.
 - `ServerCommandEvent` fires for commands run from the console. Also cancellable.
 
-Both need a blocking handler if you intend to cancel them. See [Event handlers](../plugin-101/event-handlers.md).
+`PlayerCommandSendEvent` instead carries the command list advertised to a player. It has no cancellation field.
+
+Both input events need a blocking handler if you intend to cancel them. See [Event handlers](../plugin-101/event-handlers.md).
 
 Going the other way, `server.execute_command(command, sender)` runs a command string as a given sender, if you want your plugin to trigger one.
 
@@ -280,7 +280,7 @@ struct WarpCommand {
 }
 
 impl CommandHandler for WarpCommand {
-  fn handle(&self, sender: CommandSender, _server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, sender: CommandSender, _server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
     let Some(player) = sender.as_player() else {
       let text = TextComponent::text("Only a player can warp.")
         .color_named(NamedColor::Red);
@@ -309,7 +309,7 @@ impl CommandHandler for WarpCommand {
       return Ok(1);
     };
 
-    player.teleport(pos, None, None, player.get_world());
+    player.teleport(pos, None, None, player.get_world()).await;
 
     let text = TextComponent::text(&format!("Warped to {name}."))
       .color_named(NamedColor::Green);
@@ -319,13 +319,13 @@ impl CommandHandler for WarpCommand {
   }
 }
 
-pub fn register(context: &Context, warps: Arc<Warps>) -> Result<()> {
+pub async fn register(context: &Context, warps: Arc<Warps>) -> Result<()> {
   let warp = Command::new(&["warp".to_string()], "Teleport to a warp point").then(
     CommandNode::argument(NAME_ARG, &ArgumentType::String(StringType::SingleWord))
       .execute(WarpCommand { warps: Arc::clone(&warps) }),
   );
 
-  context.register_command(warp, "MyPlugin:warp");
+  context.register_command(warp, "MyPlugin:warp".into()).await;
   Ok(())
 }
 ```

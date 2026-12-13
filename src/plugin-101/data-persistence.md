@@ -7,7 +7,8 @@ use pumpkin_plugin_api::permissions;
 
 fn metadata(&self) -> PluginMetadata {
   PluginMetadata {
-    // ...
+#     name: "Example".into(), version: "1.0".into(), authors: vec![],
+#     description: String::new(), dependencies: vec![],
     permissions: vec![permissions::FS_WRITE_DATA.into()],
   }
 }
@@ -58,7 +59,7 @@ fn load_config(data_dir: &str) -> Config {
   }
 }
 
-fn on_load(&self, context: Context) -> Result<()> {
+async fn on_load(&self, context: Context) -> Result<()> {
   let config = load_config(&context.get_data_folder());
   // store `config` on your plugin struct so other handlers can use it
   Ok(())

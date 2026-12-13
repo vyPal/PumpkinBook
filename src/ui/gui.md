@@ -26,7 +26,7 @@ Places or reads an `ItemStack` in a slot (indexed left-to-right, top-to-bottom, 
 ```rust
 use pumpkin_plugin_api::ItemStack;
 
-menu.set_item(13, ItemStack::new("minecraft:diamond", 1));
+menu.set_item(13, ItemStack::new("minecraft:diamond", 1)).await;
 ```
 
 ### `.get_inventory()` { data-since=0.1 }
@@ -40,8 +40,8 @@ Returns the GUI's contents as a generic `Inventory` handle, the same type used f
 By default a custom GUI behaves like a normal inventory, players can take items out and put their own items in. For a menu-style GUI (buttons, not storage), turn both off so the "items" act as inert, clickable icons instead of things players can walk away with.
 
 ```rust
-menu.set_allow_grab_items(false);
-menu.set_allow_put_items(false);
+menu.set_allow_grab_items(false).await;
+menu.set_allow_put_items(false).await;
 ```
 
 > [!NOTE]
@@ -54,14 +54,14 @@ A simple two-item shop menu with grabbing disabled, so clicking is the only way 
 ```rust
 use pumpkin_plugin_api::{gui::Gui, Screen, text::TextComponent, ItemStack};
 
-fn open_shop(player: &Player) {
+async fn open_shop(player: &Player) {
   let menu = Gui::new(Screen::Generic9x1, TextComponent::text("Quick Shop"));
-  menu.set_allow_grab_items(false);
-  menu.set_allow_put_items(false);
+  menu.set_allow_grab_items(false).await;
+  menu.set_allow_put_items(false).await;
 
-  menu.set_item(2, ItemStack::new("minecraft:bread", 1));
-  menu.set_item(6, ItemStack::new("minecraft:apple", 1));
+  menu.set_item(2, ItemStack::new("minecraft:bread", 1)).await;
+  menu.set_item(6, ItemStack::new("minecraft:apple", 1)).await;
 
-  player.open_gui(menu);
+  player.open_gui(menu).await;
 }
 ```

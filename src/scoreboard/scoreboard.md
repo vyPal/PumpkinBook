@@ -46,6 +46,16 @@ scoreboard.update_score(
 
 `world_ref` also exposes a parallel, simpler `BedrockScoreboard` for Bedrock clients (`add_objective`/`update_objective`/`remove_objective`/`set_display_slot`/`clear_display_slot`/`update_score`/`add_score`/`remove_score`/`reset_entity_scores`, the same shape minus team support), using a plain string display name and a `BedrockSortOrder` (`Ascending`/`Descending`) instead of a `RenderType`, and a three-slot `BedrockDisplaySlot` (`PlayerList`, `Sidebar`, `BelowName`) instead of the sixteen-variant Java one. Reach for it specifically when you're building a scoreboard experience tuned for Bedrock players rather than relying on Java-style objectives translating automatically.
 
+### `.get_score(entity_name, objective_name)` { data-since=0.2 }
+
+A missing score returns `None`, so you can distinguish it from zero. Use `get_scores(entity_name)` for all objectives of one entry or `get_objective_scores(objective_name)` for every entry in an objective. Both Java and Bedrock boards expose these queries.
+
+```rust
+if let Some(kills) = scoreboard.get_score("Alex", "kills") {
+  tracing::info!("Alex has {kills} kills");
+}
+```
+
 ## Putting it together
 
 A simple kill-tracker: an objective shown in the sidebar, incremented on a kill, reset on join.

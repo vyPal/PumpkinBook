@@ -12,7 +12,7 @@ use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, Result};
 impl Plugin for ExamplePlugin {
   // ...
 
-  fn handle_ipc_message(&self, sender: String, message: Vec<u8>) -> Result<Vec<u8>> {
+  async fn handle_ipc_message(&self, sender: String, message: Vec<u8>) -> Result<Vec<u8>> {
     tracing::info!("Got a message from {sender}: {message:?}");
     Ok(vec![])
   }
@@ -26,14 +26,14 @@ impl Plugin for ExamplePlugin {
 
 ## Sending messages
 
-### `ipc::send_ipc_message(recipient, message)` { data-since=0.1 }
+### `ipc::send_ipc_message(recipient, message)` { data-since=0.1 data-changed=0.2 }
 
 A free function, not a method on `Context` or `Server`, callable from anywhere.
 
 ```rust
 use pumpkin_plugin_api::ipc;
 
-let response = ipc::send_ipc_message("other-plugin", b"ping");
+let response = ipc::send_ipc_message("other-plugin".into(), b"ping".to_vec()).await;
 ```
 
 The return type is a nested result, `Result<Result<Vec<u8>, String>, ()>`:
@@ -44,7 +44,7 @@ The return type is a nested result, `Result<Result<Vec<u8>, String>, ()>`:
 ```rust
 use pumpkin_plugin_api::ipc;
 
-match ipc::send_ipc_message("other-plugin", b"ping") {
+match ipc::send_ipc_message("other-plugin".into(), b"ping".to_vec()).await {
   Ok(Ok(response)) => tracing::info!("Got a response: {response:?}"),
   Ok(Err(reason)) => tracing::warn!("Other plugin rejected the message: {reason}"),
   Err(()) => tracing::warn!("Couldn't deliver the message at all."),
@@ -54,15 +54,9 @@ match ipc::send_ipc_message("other-plugin", b"ping") {
 > [!WARNING]
 > The outer `Err(())` carries no detail about which of the three failure cases happened, sender-is-recipient, unknown recipient, or recipient not running all look identical from the caller's side. If you need to tell them apart, check `server.get_player_count()`-style existence first where relevant, or just treat any outer `Err(())` as "not currently reachable."
 
-### It's synchronous
+### Waiting for a reply
 
-`send_ipc_message` blocks until the target plugin's `handle_ipc_message` returns (or the transport-level failure is determined), it isn't fire-and-forget and there's no separate polling step. Keep whatever you do inside `handle_ipc_message` fast, since it's now also blocking whichever plugin called you, the same one-call-at-a-time rule from [Task scheduler](../plugin-101/task-scheduler.md) applies across the whole chain.
-
-The reply runs *inside* your call, so the reentrancy rules from [Basic plugin logic](../plugin-101/plugin-logic.md#plugin-state-handles-and-reentrancy) apply here too: if plugin A messages plugin B and B's handler messages A back, A's `handle_ipc_message` runs while A's original call is still in flight. Don't hold a lock across `send_ipc_message`, and don't let two plugins message each other in a loop, since nested calls are cut off at 64 levels and the call that crosses the limit kills its plugin.
-
-### Plugins built against different API versions
-
-The two plugin API versions (see [Plugin API versions](../api-versions.md)) can message each other. The payload is just bytes, so a v0.1 plugin and a v0.2 plugin on the same server talk to each other exactly like two plugins of the same version, in both directions.
+Await the response before decoding it. While your callback is suspended the recipient can call back into your plugin. Release locks before sending and avoid cycles in request handlers.
 
 ## Putting it together
 
@@ -70,7 +64,7 @@ A small "economy" plugin exposing a balance-check message other plugins can call
 
 ```rust
 // In the economy plugin:
-fn handle_ipc_message(&self, sender: String, message: Vec<u8>) -> Result<Vec<u8>> {
+async fn handle_ipc_message(&self, sender: String, message: Vec<u8>) -> Result<Vec<u8>> {
   let Ok(player_id) = String::from_utf8(message) else {
     return Err("expected a UTF-8 player id".to_string());
   };
@@ -84,8 +78,8 @@ fn handle_ipc_message(&self, sender: String, message: Vec<u8>) -> Result<Vec<u8>
 // In a shop plugin, checking a player's balance before a purchase:
 use pumpkin_plugin_api::ipc;
 
-fn check_balance(player_id: &str) -> Option<i64> {
-  let response = ipc::send_ipc_message("economy", player_id.as_bytes());
+async fn check_balance(player_id: &str) -> Option<i64> {
+  let response = ipc::send_ipc_message("economy".into(), player_id.as_bytes().to_vec()).await;
 
   match response {
     Ok(Ok(bytes)) => String::from_utf8(bytes).ok()?.parse().ok(),

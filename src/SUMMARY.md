@@ -80,6 +80,7 @@
 # Advanced
 
 - [Vanilla data reference](./advanced/vanilla-data-reference.md)
+- [Host calls in v0.2](./advanced/host-calls.md)
 - [Event reference](./advanced/event-reference.md)
 - [Raw packets](./advanced/raw-packets.md)
 

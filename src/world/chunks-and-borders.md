@@ -7,7 +7,22 @@ Two smaller resources that round out `World`: a `Chunk` handle for working with 
 Get one from `world.get_chunk(x, z)`, using chunk coordinates, not block coordinates (divide a block's X/Z by 16 to get its chunk). It returns `None` for a chunk that isn't currently loaded.
 
 > [!WARNING]
-> A `Chunk` is only a weak handle to a chunk that is loaded right now. If the chunk unloads while you still hold the handle, the next call on it fails with `Chunk unloaded`, and since a failing host call kills the plugin (see [Returning from an executor](../commands/executors.md#returning-from-an-executor)), that is a crash, not an error you can handle. Don't keep `Chunk` handles in your plugin's state or across scheduler ticks. Ask the world for the chunk again each time you need it, and use it right away.
+> A `Chunk` is a weak handle. If the chunk unloads, reading its blocks can trap with `Chunk unloaded`. Reacquire the chunk after awaiting other work.
+
+### `world.get_chunk_at_async(x, z)` { data-since=0.2 }
+
+Use `world.get_chunk(x, z)` for a synchronous lookup of an already loaded chunk. To fetch a chunk, await the async method. You can check an existing handle with `chunk.is_loaded()`.
+
+```rust
+let chunk = world.get_chunk_at_async(0, 0).await;
+if chunk.is_loaded() {
+  tracing::info!("Chunk {}, {}", chunk.get_x(), chunk.get_z());
+}
+```
+
+### `world.set_chunk_force_loaded(x, z, forced)` { data-since=0.2 }
+
+Check `is_chunk_force_loaded(x, z)` before changing the flag. Keep track of which chunks you marked so you can release them when your work ends. `get_force_loaded_chunks()` returns coordinate pairs.
 
 ### `.get_x()` / `.get_z()` { data-since=0.1 }
 

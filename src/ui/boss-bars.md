@@ -54,7 +54,7 @@ use pumpkin_plugin_api::{
   context::Server, text::TextComponent, world::World,
 };
 
-fn start_countdown(server: &Server, world: World) {
+async fn start_countdown(server: &Server, world: World) {
   let bar = BossBar::new(
     TextComponent::text("Starting in..."),
     BossBarColor::Yellow,
@@ -63,11 +63,11 @@ fn start_countdown(server: &Server, world: World) {
 
   // `get_players_in_world` takes the `World` handle by value, so `world` is spent here
   for player in server.get_players_in_world(world) {
-    bar.add_player(player);
+    bar.add_player(player).await;
   }
 
   // In a repeating scheduled task (see Task scheduler), each tick:
-  // bar.set_health(remaining_ticks as f32 / 600.0);
-  // and bar.remove_all() once it hits zero.
+  // bar.set_health(remaining_ticks as f32 / 600.0).await;
+  // and bar.remove_all().await once it hits zero.
 }
 ```

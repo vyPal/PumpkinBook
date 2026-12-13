@@ -21,7 +21,7 @@ let dialog = Dialog {
   external_title: None,
 };
 
-java_player.show_dialog(dialog);
+java_player.show_dialog(dialog).await;
 ```
 
 > [!WARNING]
@@ -73,14 +73,16 @@ let dialog = Dialog {
 A `CustomClick` button fires a `DialogClickActionEvent` when pressed, carrying `player`, `id` (matching what you set on the button), an optional `payload`, and `cancelled`, that's how you find out which button in a `MultiAction` dialog got clicked.
 
 ```rust
-use pumpkin_plugin_api::events::{DialogClickActionEvent, EventData};
+use pumpkin_plugin_api::events::{DialogClickActionEvent, EventRef};
+
+struct MenuHandler;
 
 impl EventHandler<DialogClickActionEvent> for MenuHandler {
-  fn handle(&self, _server: Server, event: EventData<DialogClickActionEvent>) -> EventData<DialogClickActionEvent> {
+  async fn handle(&self, _server: Server, handle: EventRef<'_, DialogClickActionEvent>) {
+    let Ok(event) = handle.get() else { return };
     if event.id == "my_plugin:tp_spawn" {
       // teleport event.player to spawn
     }
-    event
   }
 }
 ```
@@ -105,7 +107,7 @@ use pumpkin_plugin_api::{
   text::TextComponent,
 };
 
-fn show_welcome_dialog(java_player: &JavaPlayer) {
+async fn show_welcome_dialog(java_player: &JavaPlayer) {
   let dialog = Dialog {
     title: TextComponent::text("Welcome!"),
     type_: DialogType::MultiAction,
@@ -126,6 +128,6 @@ fn show_welcome_dialog(java_player: &JavaPlayer) {
     external_title: None,
   };
 
-  java_player.show_dialog(dialog);
+  java_player.show_dialog(dialog).await;
 }
 ```

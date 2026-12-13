@@ -9,7 +9,7 @@ Spawn one like any other entity, then downcast it with the `EntityDisplayExt` tr
 ```rust
 use pumpkin_plugin_api::{EntityDisplayExt, EntityType};
 
-let entity = world.spawn_entity(EntityType::TextDisplay, position);
+let entity = world.spawn_entity(EntityType::TextDisplay, position).await;
 let Some(text_display) = entity.as_text_display() else {
   return; // wasn't actually a text display entity
 };
@@ -141,9 +141,9 @@ A floating nameplate above a shop stall, positioned slightly above the counter a
 ```rust
 use pumpkin_plugin_api::{world::World, BillboardMode, EntityDisplayExt, EntityType, TextDisplayEntityExt};
 
-fn place_shop_sign(world: &World, counter_pos: (f64, f64, f64)) {
+async fn place_shop_sign(world: &World, counter_pos: (f64, f64, f64)) {
   let (x, y, z) = counter_pos;
-  let entity = world.spawn_entity(EntityType::TextDisplay, (x, y + 1.5, z));
+  let entity = world.spawn_entity(EntityType::TextDisplay, (x, y + 1.5, z)).await;
 
   let Some(sign) = entity.as_text_display() else {
     return;

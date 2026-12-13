@@ -26,7 +26,7 @@ Most of these types have a short path at the root of `pumpkin-plugin-api`. A few
 ```rust
 use pumpkin_plugin_api::DamageType;
 
-player.damage(4.0, DamageType::InFire);
+player.damage(4.0, DamageType::InFire).await;
 ```
 
 ## Entity types
@@ -61,10 +61,10 @@ A "campfire" effect combining several of the catalogs at once: a particle, a sou
 use pumpkin_plugin_api::{particles::Particle, world::SoundCategory, CustomStatistic, DamageType};
 use pumpkin_plugin_api::wit::pumpkin::plugin::sounds::Sound;
 
-fn stand_in_fire(world: &World, player: &Player, pos: (f64, f64, f64)) {
+async fn stand_in_fire(world: &World, player: &Player, pos: (f64, f64, f64)) {
   world.spawn_particle(Particle::Flame, pos, (0.3, 0.3, 0.3), 0.05, 8);
   world.play_sound(Sound::BlockFireAmbient, SoundCategory::Blocks, pos, 1.0, 1.0);
-  player.damage(1.0, DamageType::InFire);
+  player.damage(1.0, DamageType::InFire).await;
   player.increment_custom_statistic(CustomStatistic::TimeSinceDeath, 1);
 }
 ```
@@ -73,13 +73,13 @@ fn stand_in_fire(world: &World, player: &Player, pos: (f64, f64, f64)) {
 
 The book intentionally doesn't reproduce every variant here, `sounds.wit` alone is nearly 2000 lines and would be stale the moment Minecraft ships new content. For the authoritative, current list of any catalog, check the corresponding file directly:
 
-- [`damage-types.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/damage-types.wit)
-- [`entity-types.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/entity-types.wit)
-- [`particles.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/particles.wit)
-- [`sounds.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/sounds.wit)
-- [`biomes.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/biomes.wit)
-- [`status-effect.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/status-effect.wit)
-- [`statistics.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/statistics.wit)
-- [`data-components.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/data-components.wit)
-- [`game-rules.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/game-rules.wit)
-- [`screens.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/master/v0.1/screens.wit)
+- [`damage-types.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/damage-types.wit)
+- [`entity-types.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/entity-types.wit)
+- [`particles.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/particles.wit)
+- [`sounds.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/sounds.wit)
+- [`biomes.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/biomes.wit)
+- [`status-effect.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/status-effect.wit)
+- [`statistics.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/statistics.wit)
+- [`data-components.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/data-components.wit)
+- [`game-rules.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/game-rules.wit)
+- [`screens.wit`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/screens.wit)

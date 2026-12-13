@@ -13,21 +13,22 @@ Chunk generation happens in four steps, matching a `GenerationPhase`:
 
 ## Implementing a generator
 
-### `ChunkGenerator` { data-since=0.1 }
+### `ChunkGenerator` { data-since=0.1 data-changed=0.2 }
 
 A trait with one method per phase, all optional (default to doing nothing), implement only the ones you actually want to override:
 
 ```rust
-use pumpkin_plugin_api::worldgen::{ChunkBuffer, ChunkGenerator, PluginBiome};
+use pumpkin_plugin_api::ChunkBuffer;
+use pumpkin_plugin_api::worldgen::{ChunkGenerator, PluginBiome};
 
 struct FlatWorldGenerator;
 
 impl ChunkGenerator for FlatWorldGenerator {
-  fn generate_biomes(&self, chunk: &mut ChunkBuffer) {
+  async fn generate_biomes(&self, chunk: ChunkBuffer) {
     chunk.fill_biome(PluginBiome::Plains);
   }
 
-  fn generate_surface(&self, chunk: &mut ChunkBuffer) {
+  async fn generate_surface(&self, chunk: ChunkBuffer) {
     chunk.fill_layer(-64, 7); // bedrock state id
     chunk.fill_layer(-63, 8); // grass block state id
   }
@@ -35,7 +36,7 @@ impl ChunkGenerator for FlatWorldGenerator {
 ```
 
 > [!NOTE]
-> `PluginBiome` is `Biome` under a different name, re-exported from the `worldgen` module specifically because that's where it's needed for `fill_biome`/`set_biome`, it isn't available anywhere else under its own name. It's the exact same type `World::get_biome`/`Chunk::get_biome` return elsewhere in this book.
+> `PluginBiome` is an alias for `pumpkin_plugin_api::worldgen::Biome`. Import `ChunkBuffer` from the crate root and accept it by value in each async phase.
 
 ### `ChunkBuffer` { data-since=0.1 }
 
@@ -73,18 +74,18 @@ Registering a superflat-style generator and applying it to a freshly created wor
 
 ```rust
 use pumpkin_plugin_api::{
-  worldgen::{ChunkBuffer, ChunkGenerator, GeneratorManager, PluginBiome},
+  ChunkBuffer, worldgen::{ChunkGenerator, GeneratorManager, PluginBiome},
   server::Dimension, Context, Result,
 };
 
 struct SuperflatGenerator;
 
 impl ChunkGenerator for SuperflatGenerator {
-  fn generate_biomes(&self, chunk: &mut ChunkBuffer) {
+  async fn generate_biomes(&self, chunk: ChunkBuffer) {
     chunk.fill_biome(PluginBiome::Plains);
   }
 
-  fn generate_surface(&self, chunk: &mut ChunkBuffer) {
+  async fn generate_surface(&self, chunk: ChunkBuffer) {
     chunk.fill_layer(-64, 7);  // bedrock
     chunk.fill_range(0, -63, -61, 0, 1); // stone
     chunk.fill_layer(-60, 2);  // dirt
@@ -92,11 +93,11 @@ impl ChunkGenerator for SuperflatGenerator {
   }
 }
 
-fn on_load(&self, context: Context) -> Result<()> {
+async fn on_load(&self, context: Context) -> Result<()> {
   let generator_id = GeneratorManager::register(SuperflatGenerator);
 
   let server = context.get_server();
-  let world = server.create_world("flat_world", Dimension::Overworld);
+  let world = server.create_world("flat_world".into(), Dimension::Overworld).await;
   world.set_chunk_generator(generator_id);
 
   Ok(())

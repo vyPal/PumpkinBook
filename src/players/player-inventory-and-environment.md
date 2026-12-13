@@ -44,6 +44,25 @@ fn count_diamonds(player: &Player) -> u32 {
 }
 ```
 
+### `PlayerInventory::give_item(item, drop_leftover)` { data-since=0.2 }
+
+The call consumes the stack. Pass `false` to get any remainder back, or `true` to let the server drop it. Checking for an empty slot alone misses partial stacks that could accept more items.
+
+```rust
+let bread = ItemStack::new("minecraft:bread", 4);
+if let Some(rest) = player.get_inventory().give_item(bread, false).await {
+  player.drop_item(rest).await;
+}
+```
+
+### `Inventory::add_item(item)` { data-since=0.2 }
+
+Await `add_item` for a single optional remainder or `add_items` for a list of leftovers. To preview capacity, use `has_space_for(item).await`. The preview also takes ownership of its argument.
+
+### `.close_inventory()` { data-since=0.2 }
+
+Check `player.has_open_inventory()` synchronously and await `player.close_inventory()` to close the open screen.
+
 ## Skin & appearance
 
 ### `.get_skin()` / `.set_skin(skin)` { data-since=0.1 }

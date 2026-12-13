@@ -26,8 +26,9 @@ use pumpkin_plugin_api::{Result, Server};
 struct HelloCommand;
 
 impl CommandHandler for HelloCommand {
-  fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
     // 1 signals success, matching what built-in commands return
+    sender.send_message(pumpkin_plugin_api::TextComponent::text("Hello!"));
     Ok(1)
   }
 }
@@ -44,16 +45,16 @@ let command = Command::new(&["hello".into()], "Greets whoever runs it")
 
 ## Registering the command
 
-### `context.register_command(command, permission)` { data-since=0.1 }
+### `context.register_command(command, permission)` { data-since=0.1 data-changed=0.2 }
 
 Like event handlers, commands are registered on the `Context` object inside `on_load()`. The second argument is the permission node required to run the command:
 
 ```rust
-fn on_load(&self, context: Context) -> Result<()> {
+async fn on_load(&self, context: Context) -> Result<()> {
   let command = Command::new(&["hello".into()], "Greets whoever runs it")
     .execute(HelloCommand);
 
-  context.register_command(command, "HelloPlugin:use");
+  context.register_command(command, "HelloPlugin:use".into()).await;
 
   Ok(())
 }
@@ -99,7 +100,12 @@ context.register_permission(&Permission {
 
 Aliases are separate root entries that copy the primary command's permission requirement and executor and then redirect into the primary command's node, so anything merged into the primary node later (including by another plugin) shows up under the aliases too.
 
-When your plugin unloads, the commands it registered under their own names (and their aliases) are switched off and answer "unknown command" until a plugin registers them again, for example after a reload. Branches you merged into a command that someone else registered are not removed, so make sure your executors cope with being called while your plugin is gone, or avoid merging into other commands in the first place.
+> [!WARNING]
+> The server retains command registrations when unloading a plugin. In the release example test, Pumpkin warned that the library would stay loaded until restart. Restart the server when testing changes to command registrations.
+
+### `context.reload_commands_for_everyone()` { data-since=0.2 }
+
+After changing the command tree while players are connected, call `context.reload_commands_for_everyone().await` to resend the tree to all clients.
 
 ## Putting it together
 
@@ -114,7 +120,8 @@ use pumpkin_plugin_api::{
 struct HelloCommand;
 
 impl CommandHandler for HelloCommand {
-  fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+    sender.send_message(pumpkin_plugin_api::TextComponent::text("Hello!"));
     Ok(1)
   }
 }
@@ -135,7 +142,7 @@ impl Plugin for HelloPlugin {
     }
   }
 
-  fn on_load(&self, context: Context) -> Result<()> {
+  async fn on_load(&self, context: Context) -> Result<()> {
     context.register_permission(&Permission {
       node: "HelloPlugin:use".into(),
       description: "Allows running /hello".into(),
@@ -146,7 +153,7 @@ impl Plugin for HelloPlugin {
     let command = Command::new(&["hello".into()], "Greets whoever runs it")
       .execute(HelloCommand);
 
-    context.register_command(command, "HelloPlugin:use");
+    context.register_command(command, "HelloPlugin:use".into()).await;
 
     Ok(())
   }

@@ -39,7 +39,7 @@ The type is passed by reference, and the variants that take configuration take i
 | `String(StringType::Quotable)` | one token | none | `Arg::Simple(String)` |
 | `String(StringType::Greedy)` | the entire rest of the line | none | `Arg::Msg(String)` |
 | `Players` | a player name or a target selector | none | `Arg::Players(Vec<Player>)` |
-| `GameProfile` | a player name or a target selector | none | `Arg::Players(Vec<Player>)` |
+| `GameProfile` | a name, UUID or selector | none | `Arg::Simple(String)` or `Arg::Players(Vec<Player>)` |
 | `Entities` | a target selector | none | `Arg::Simple("")`, see below |
 | `Entity` | a target selector matching one entity | none | `Arg::Simple("")`, see below |
 | `BlockPos` | three whole numbers, `~` and `^` allowed | none | `Arg::BlockPos(BlockPos)` |
@@ -115,9 +115,17 @@ Both parse correctly on the server, and both will happily accept `@e[type=zombie
 
 If you need players, use `Players`, which works properly. If you need arbitrary entities, that's not currently reachable through a command argument.
 
-### `GameProfile` gives you players { data-since=0.1 }
+### `GameProfile` { data-since=0.1 data-changed=0.2 }
 
-It's wired to the same parser as `Players`, so despite the name you get `Arg::Players`, and only players who are currently online. There's no way to resolve an offline player's profile through a command argument.
+A literal name or UUID arrives as `Arg::Simple`. A resolved selector gives you `Arg::Players`. Check for an empty string too, since that is how `get_value` represents a missing argument.
+
+```rust
+match args.get_value("target") {
+  Arg::Simple(value) if !value.is_empty() => tracing::info!("Profile {value}"),
+  Arg::Players(players) => tracing::info!("Selected {} players", players.len()),
+  _ => tracing::warn!("Missing target"),
+}
+```
 
 ### `ItemPredicate` gives you `Arg::Item` { data-since=0.1 }
 
@@ -167,7 +175,7 @@ const DELAY: &str = "delay";
 struct SetWarpCommand;
 
 impl CommandHandler for SetWarpCommand {
-  fn handle(&self, sender: CommandSender, _server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+  async fn handle(&self, sender: CommandSender, _server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
     // A string argument always matches Arg::Simple, even when it wasn't
     // supplied, so the value has to be checked as well
     let name = match args.get_value(NAME) {
@@ -200,7 +208,7 @@ impl CommandHandler for SetWarpCommand {
   }
 }
 
-pub fn register(context: &Context) -> Result<()> {
+pub async fn register(context: &Context) -> Result<()> {
   let delay = CommandNode::argument(DELAY, &ArgumentType::Integer((Some(0), Some(200))))
     .execute(SetWarpCommand);
 
@@ -213,7 +221,7 @@ pub fn register(context: &Context) -> Result<()> {
 
   let setwarp = Command::new(&["setwarp".to_string()], "Create a warp point").then(name);
 
-  context.register_command(setwarp, "MyPlugin:setwarp");
+  context.register_command(setwarp, "MyPlugin:setwarp".into()).await;
   Ok(())
 }
 ```

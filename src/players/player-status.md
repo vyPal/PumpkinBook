@@ -21,7 +21,7 @@ player.add_effect(StatusEffectInstance {
   ambient: false,
   show_particles: true,
   show_icon: true,
-});
+}).await;
 ```
 
 ## Health & damage
@@ -116,9 +116,9 @@ A `/heal` admin command that fully restores a player: health, hunger, and clears
 ```rust
 use pumpkin_plugin_api::{command::CommandSender, text::TextComponent};
 
-fn heal_command(sender: &CommandSender, target: &Player) {
+async fn heal_command(sender: &CommandSender, target: &Player) {
   target.set_health(target.get_max_health());
-  target.set_food_level(20);
+  target.set_food_level(20).await;
   target.set_saturation(5.0);
   target.set_exhaustion(0.0);
 
